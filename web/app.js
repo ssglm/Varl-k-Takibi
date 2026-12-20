@@ -483,5 +483,10 @@ async function fiyatYukle(){try{
   if(n){save();render();toast(n+' kalemin fiyatı güncellendi')}else if(yab)render();
 }catch(_){}}
 fiyatYukle();veriYukle();
+/* Yeni sürüm varsa kendini yenile (telefon eski sayfayı önbellekte tutmasın) */
+async function surumKontrol(){try{const cur=(document.querySelector('script[src*="app.js"]')?.getAttribute('src')||'').split('v=')[1];if(!cur)return;
+  const t=await (await fetch('./?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/app\.js\?v=([0-9a-f]+)/);
+  if(m&&m[1]!==cur&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))location.replace(location.pathname+'?v='+m[1]+location.hash)}catch(_){}}
+surumKontrol();document.addEventListener('visibilitychange',()=>{if(!document.hidden)surumKontrol()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fiyatYukle()});
 }
