@@ -77,11 +77,23 @@ function renderKaynak(){
   const list=items(curK).sort((a,b)=>val(b)-val(a)),kt=list.reduce((a,v)=>a+val(v),0),T=total(),hk=hItems(curK).reduce((a,v)=>a+val(v),0);
   $('#kName').textContent=s.ad;$('#kSub').textContent=(s.not?s.not+' · ':'')+(hk?'Toplamın '+pct(T?hk/T*100:0)+'\'i':'Kullanım varlığı, toplama girmiyor');$('#kTotal').textContent=tl(kt);
   if(!list.length){$('#itemTable').innerHTML=`<tbody><tr><td class="muted" style="padding:20px 0">Bu kaynakta henüz kalem yok. "Varlık ekle" ile değerini gir, ya da ekran görüntüsü yükle.</td></tr></tbody>`;return}
-  $('#itemTable').innerHTML=`<thead><tr><th>Varlık</th><th class="n">Değer</th><th class="n">Pay</th><th class="n">Kâr/zarar</th></tr></thead><tbody>`+list.map(v=>{const d=val(v),kz=v.maliyet!=null?d-v.maliyet:null,kp=kz!=null&&v.maliyet?kz/v.maliyet*100:null,p=S.puan[(v.kod||'').toUpperCase()];
+  const rowH=v=>{const d=val(v),kz=v.maliyet!=null?d-v.maliyet:null,kp=kz!=null&&v.maliyet?kz/v.maliyet*100:null,p=S.puan[(v.kod||'').toUpperCase()];
     const back=kz!=null&&kz<0?` · başabaş için %${num(-kz/d*100)}`:'';
-    return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')}${v.adet!=null&&v.fiyat!=null?' · '+num(v.adet,4)+' × '+num(v.fiyat,4):''}${p?' · puan '+p.puan:''}${txOf(v.id).length?' · '+txOf(v.id).length+' işlem':''}${isTamp(v)?' · tampon':''}${isKul(v)?' · kullanım':''}${(v.etiketler||[]).length?' · '+esc(v.etiketler.join(', ')):''}</span></td><td class="n">${tl(d)}</td><td class="n">${pct(kt?d/kt*100:0)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'<span class="muted">maliyet yok</span>':(kz>=0?'+':'')+tl(kz)+'<br><span class="muted">'+(kp!=null?(kp>=0?'+':'')+pct(kp):'')+back+'</span>'}</td></tr>`}).join('')+'</tbody>';
+    return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')}${v.adet!=null&&v.fiyat!=null?' · '+num(v.adet,4)+' × '+num(v.fiyat,4):''}${p?' · puan '+p.puan:''}${txOf(v.id).length?' · '+txOf(v.id).length+' işlem':''}${isTamp(v)?' · tampon':''}${isKul(v)?' · kullanım':''}${(v.etiketler||[]).length?' · '+esc(v.etiketler.join(', ')):''}</span></td><td class="n">${tl(d)}</td><td class="n">${pct(kt?d/kt*100:0)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'<span class="muted">maliyet yok</span>':(kz>=0?'+':'')+tl(kz)+'<br><span class="muted">'+(kp!=null?(kp>=0?'+':'')+pct(kp):'')+back+'</span>'}</td></tr>`};
+  const kapali=v=>val(v)<1e-6&&!(+v.adet>0)&&txOf(v.id).length>0;
+  const acik=list.filter(v=>!kapali(v)),kap=list.filter(kapali);
+  const TUR_AD={Hisse:'Borsa',Fon:'Fonlar',Altın:'Altın'};
+  const g={};acik.forEach(v=>{const k=v.tur||'Diğer';(g[k]=g[k]||[]).push(v)});
+  const gs=Object.entries(g).sort((x,y)=>y[1].reduce((a,v)=>a+val(v),0)-x[1].reduce((a,v)=>a+val(v),0));
+  const head=(ad,n,top,pay,kz,extra,data)=>`<tr class="grp"${data||''}><td><strong style="font-size:17px">${ad}</strong> <span class="muted">${n} kalem${extra||''}</span></td><td class="n"><strong>${top==null?'':tl(top)}</strong></td><td class="n">${pay==null?'':pct(pay)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'':(kz>=0?'+':'')+tl(kz)}</td></tr>`;
+  let body='';
+  if(gs.length>1||kap.length){gs.forEach(([k,vs])=>{const top=vs.reduce((a,v)=>a+val(v),0),m=vs.filter(v=>v.maliyet!=null),kz=m.length?m.reduce((a,v)=>a+val(v)-v.maliyet,0):null;body+=head(esc(TUR_AD[k]||k),vs.length,top,kt?top/kt*100:0,kz)+vs.map(rowH).join('')});
+    if(kap.length){const r=kap.reduce((a,v)=>{const h=hesap(v.id);return a+h.ger+h.tem},0);body+=head('Kapanmış pozisyonlar',kap.length,null,null,r,' · gerçekleşen kâr/zarar + temettü · '+(kapAcik?'gizle':'göster'),' data-kap="1" style="cursor:pointer"')+(kapAcik?kap.sort((a,b)=>String(a.ad).localeCompare(b.ad)).map(v=>{const h=hesap(v.id),z=h.ger+h.tem;return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')} · ${txOf(v.id).length} işlem</span></td><td class="n muted">kapalı</td><td class="n"></td><td class="n ${z>=0?'pos':'neg'}">${(z>=0?'+':'')+tl(z)}</td></tr>`}).join(''):'')}}
+  else body=list.map(rowH).join('');
+  $('#itemTable').innerHTML=`<thead><tr><th>Varlık</th><th class="n">Değer</th><th class="n">Pay</th><th class="n">Kâr/zarar</th></tr></thead><tbody>`+body+'</tbody>';
 }
-$('#itemTable').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)openItem(tr.dataset.id)});
+let kapAcik=false;
+$('#itemTable').addEventListener('click',e=>{if(e.target.closest('tr[data-kap]')){kapAcik=!kapAcik;renderKaynak();return}const tr=e.target.closest('tr[data-id]');if(tr)openItem(tr.dataset.id)});
 
 function openItem(id){
   editId=id;const v=id?S.varlik[id]:{tur:'Hisse'};

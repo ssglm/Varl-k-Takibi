@@ -35,7 +35,8 @@ button:disabled{opacity:.5}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse}th{text-align:start;font-size:13px;color:var(--mute);font-weight:500;padding:8px 6px}td{padding:10px 6px;border-top:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+tr.grp td{background:var(--bg2,rgba(0,0,0,.04));padding-top:14px;border-top:2px solid var(--line)}
+@media(max-width:600px){table{font-size:14px}.stack tr.grp{margin-top:14px;background:rgba(0,0,0,.04);padding-inline:8px;border-radius:8px}.stack tr.grp td{background:none;border:0;padding:2px 0}.stack tr.grp td::before{content:none}.stack tr.grp{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.stack tr.grp td:first-child{flex-basis:100%}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
