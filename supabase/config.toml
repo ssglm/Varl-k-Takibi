@@ -1,0 +1,4 @@
+project_id = "varlik-takibi"
+
+[functions.ai]
+verify_jwt = false
