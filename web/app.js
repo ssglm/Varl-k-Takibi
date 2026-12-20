@@ -101,23 +101,40 @@ function pasta(d,T){const R=70,r=44,c=80;let a=-Math.PI/2,yol='';const pt=(ang,r
 $('#itemTable').addEventListener('click',e=>{{const g=e.target.closest('tr[data-g]');if(g){const k=curK+'|'+g.dataset.g;acikG.has(k)?acikG.delete(k):acikG.add(k);renderKaynak();return}}const tr=e.target.closest('tr[data-id]');if(tr)openItem(tr.dataset.id)});
 
 function openItem(id){
-  editId=id;const v=id?S.varlik[id]:{tur:'Hisse'};
+  editId=id;$('#iErr').hidden=true;const v=id?S.varlik[id]:{tur:'Hisse'};
   $('#dItemT').textContent=id?'Varlığı düzenle':'Varlık ekle';
   $('#iAd').value=v.ad||'';$('#iTur').value=v.tur||'Diğer';$('#iKod').value=v.kod||'';$('#iAdet').value=show(v.adet);$('#iFiyat').value=show(v.fiyat);$('#iDeger').value=v.adet!=null&&v.fiyat!=null?'':show(v.deger);$('#iMal').value=show(v.maliyet);$('#iEt').value=(v.etiketler||[]).join(', ');$('#iTampon').checked=!!v.tampon;$('#iKul').checked=!!v.kullanim;$('#iNot').value=v.not||'';
-  $('#iDel').hidden=!id;$('#iTx').hidden=!id;if(id)$('#iTx').textContent='İşlemler ('+txOf(id).length+')';$('#iDel').textContent='Sil';$('#dItem').showModal();
+  $('#iDel').hidden=!id;$('#iTx').hidden=!id;$('#iSaveTx').hidden=!!id;if(id)$('#iTx').textContent='İşlemler ('+txOf(id).length+')';$('#iDel').textContent='Sil';
+  itemKilit();$('#dItem').showModal();
 }
+/* Kod için otomatik fiyat: günlük fiyat listesi, yoksa aynı kodlu başka kalemin otomatik fiyatı */
+function oto(kod){kod=(kod||'').trim().toUpperCase();if(!kod)return null;const p=FIY[kod];if(p&&p.f>0)return {f:p.f,t:p.t,k:p.k||null};
+  const es=Object.values(S.varlik).find(v=>(v.kod||'').toUpperCase()===kod&&v.fiyat>0&&v.fiyatTarih);return es?{f:es.fiyat,t:es.fiyatTarih,k:es.fiyatKaynak||null}:null}
+function kilitle(el,on){el.readOnly=on;el.style.opacity=on?.55:'';el.tabIndex=on?-1:0}
+function itemKilit(){const tx=!!(editId&&txOf(editId).length),p=oto($('#iKod').value);
+  if(tx){const h=hesap(editId);$('#iAdet').value=show(+h.adet.toFixed(6));$('#iMal').value=show(+h.mal.toFixed(2));$('#iDeger').value=''}
+  kilitle($('#iAdet'),tx);kilitle($('#iMal'),tx);kilitle($('#iDeger'),tx||!!p);
+  if(p)$('#iFiyat').value=show(p.f);kilitle($('#iFiyat'),!!p);
+  const n=[];if(tx)n.push('Adet ve maliyet işlemlerden hesaplanıyor; değiştirmek için İşlemler\'e gir.');if(p)n.push('Fiyat otomatik: '+num(p.f,4)+' TL ('+p.t.split('-').reverse().join('.')+').');
+  $('#iBilgi').textContent=n.join(' ');$('#iBilgi').hidden=!n.length}
+$('#iKod').addEventListener('input',()=>{if(!oto($('#iKod').value)&&$('#iFiyat').readOnly)$('#iFiyat').value='';itemKilit()});
 $('#addItem').onclick=()=>openItem(null);
 $('#iCancel').onclick=()=>$('#dItem').close();
-$('#fItem').addEventListener('submit',async e=>{e.preventDefault();
-  const old=editId?S.varlik[editId]:{};const id=editId||uid();
-  const o={id,kaynak:old.kaynak||curK,ad:$('#iAd').value.trim(),tur:$('#iTur').value,kod:$('#iKod').value.trim().toUpperCase()||null,adet:parse($('#iAdet').value),fiyat:parse($('#iFiyat').value),deger:parse($('#iDeger').value),maliyet:parse($('#iMal').value),etiketler:$('#iEt').value.split(',').map(s=>s.trim()).filter(Boolean),tampon:$('#iTampon').checked,kullanim:$('#iKul').checked,not:$('#iNot').value.trim()||null,guncel:today(),fiyatKaynak:null,fiyatTarih:null};
-  if(o.adet!=null&&o.fiyat==null&&o.kod){const p=FIY[o.kod],es=Object.values(S.varlik).find(v=>v.id!==id&&(v.kod||'').toUpperCase()===o.kod&&v.fiyat>0);
-    if(p&&p.f>0){o.fiyat=p.f;o.fiyatTarih=p.t;o.fiyatKaynak=p.k||null}else if(es){o.fiyat=es.fiyat;o.fiyatTarih=es.fiyatTarih||null}}
-  if(o.adet!=null&&o.fiyat!=null)o.deger=o.adet*o.fiyat;
+async function itemKaydet(txIle){
+  const old=editId?S.varlik[editId]:{};const id=editId||uid(),tx=!!(editId&&txOf(editId).length);
+  const o={...old,id,kaynak:old.kaynak||curK,ad:$('#iAd').value.trim(),tur:$('#iTur').value,kod:$('#iKod').value.trim().toUpperCase()||null,adet:parse($('#iAdet').value),fiyat:parse($('#iFiyat').value),deger:parse($('#iDeger').value),maliyet:parse($('#iMal').value),etiketler:$('#iEt').value.split(',').map(s=>s.trim()).filter(Boolean),tampon:$('#iTampon').checked,kullanim:$('#iKul').checked,not:$('#iNot').value.trim()||null,guncel:today(),fiyatKaynak:null,fiyatTarih:null};
   const err=$('#iErr');err.hidden=true;
-  if(o.deger==null){err.textContent=o.adet==null&&o.fiyat==null?'Kaydetmek için adet girmen lazım (fiyatı bilinen kodlarda fiyat kendisi gelir) ya da Değer alanına toplam tutarı yaz.':o.adet==null?'Adet de gir.':'Bu kodun fiyatı otomatik bulunamadı, birim fiyatı da gir.';err.hidden=false;err.scrollIntoView({block:'center'});return}
-  if(await put('varlik/'+id,o))$('#dItem').close();
-});
+  if(!o.ad){err.textContent='Ad gir.';err.hidden=false;return}
+  const p=oto(o.kod);if(p){o.fiyat=p.f;o.fiyatTarih=p.t;o.fiyatKaynak=p.k}
+  if(tx){const h=hesap(id);o.adet=+h.adet.toFixed(6);o.maliyet=+h.mal.toFixed(2)}
+  if(txIle&&o.adet==null)o.adet=0;
+  if(o.adet!=null&&o.fiyat!=null)o.deger=o.adet*o.fiyat;
+  if(txIle&&o.deger==null)o.deger=0;
+  if(o.deger==null){err.textContent=o.adet==null&&o.fiyat==null?'Adet gir (fiyatı bilinen kodlarda fiyat kendisi gelir) ya da Değer alanına toplam tutarı yaz. Alımları tek tek girmek istersen "Kaydet, işlemleri gir"e bas.':o.adet==null?'Adet de gir.':'Bu kodun fiyatı otomatik bulunamadı, birim fiyatı da gir.';err.hidden=false;err.scrollIntoView({block:'center'});return}
+  if(await put('varlik/'+id,o)){$('#dItem').close();if(txIle){location.hash='i-'+id;setTimeout(()=>openTx(null),150)}}
+}
+$('#fItem').addEventListener('submit',e=>{e.preventDefault();itemKaydet(false)});
+$('#iSaveTx').onclick=()=>itemKaydet(true);
 $('#iDel').onclick=async()=>{const b=$('#iDel');if(b.textContent==='Sil'){b.textContent='Silmek için tekrar dokun';return}
   const old=S.varlik[editId];await del('varlik/'+editId);$('#dItem').close();toast(old.ad+' silindi','Geri al',()=>put('varlik/'+old.id,old))};
 
@@ -370,7 +387,7 @@ let FIY={};
 async function fiyatYukle(){try{
   const r=await fetch('fiyatlar.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const F=(await r.json()).fiyatlar||{};FIY=F;let n=0;
   for(const v of Object.values(S.varlik)){if(!v.kod||v.adet==null)continue;const p=F[String(v.kod).toUpperCase()];if(!p||!(p.f>0))continue;
-    const ref=v.fiyatTarih||v.guncel||'';if(!(p.t>ref||(p.t===v.fiyatTarih&&p.f!==v.fiyat)))continue;
+    if(p.t===v.fiyatTarih&&p.f===v.fiyat)continue;if(v.fiyatTarih&&p.t<v.fiyatTarih)continue;
     S.varlik[v.id]={...v,fiyat:p.f,deger:v.adet*p.f,fiyatTarih:p.t,fiyatKaynak:p.k||null,guncel:p.t};n++}
   if(n){save();render();toast(n+' kalemin fiyatı güncellendi')}
 }catch(_){}}
