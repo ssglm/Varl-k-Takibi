@@ -205,13 +205,17 @@ $('#byT').onclick=()=>{byT=true;$('#byT').setAttribute('aria-pressed','true');$(
 /* ---------- Ayarlar: dışa/içe aktar, çıkış ---------- */
 $('#outBtn').onclick=async()=>{const all=[];Object.entries({kaynak:S.kaynak,varlik:S.varlik,puan:S.puan}).forEach(([k,m])=>Object.values(m).forEach(v=>all.push({koleksiyon:k,id:k==='puan'?v.kod:v.id,veri:v})));if(S.ayar)all.push({koleksiyon:'ayar',id:'genel',veri:S.ayar});
   const blob=new Blob([JSON.stringify(all,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='varlik-yedek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-$('#inFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  let rows;try{rows=JSON.parse(await f.text())}catch(_){toast('Dosya okunamadı');return}
-  if(!Array.isArray(rows)||!rows.every(r=>r&&['kaynak','varlik','puan','ayar'].includes(r.koleksiyon)&&r.id&&r.veri&&typeof r.veri==='object')){toast('Bu dosya bir varlık yedeği değil');return}
-  const b=$('#inLbl');if(b.dataset.ok!==f.name){b.dataset.ok=f.name;b.dataset.n=rows.length;window._imp=rows;$('#inNote').textContent=rows.length+' kayıt bulundu. Aynı kimlikteki kayıtların üzerine yazılır. Onaylamak için "İçeri al"a bas.';$('#inGo').hidden=false;return}});
+function checkImport(txt,name){const note=$('#inNote');let rows;
+  try{rows=JSON.parse(String(txt).replace(/^\uFEFF/,'').trim())}catch(_){note.textContent='Bu bir yedek dosyası değil ya da dosya bozuk.';note.className='neg';return}
+  if(rows&&!Array.isArray(rows)&&rows.kaynak){const a=[];['kaynak','varlik','puan'].forEach(k=>Object.entries(rows[k]||{}).forEach(([id,v])=>a.push({koleksiyon:k,id,veri:v})));if(rows.ayar)a.push({koleksiyon:'ayar',id:'genel',veri:rows.ayar});rows=a}
+  if(!Array.isArray(rows)||!rows.length||!rows.every(r=>r&&['kaynak','varlik','puan','ayar'].includes(r.koleksiyon)&&r.id!=null&&r.veri&&typeof r.veri==='object')){note.textContent='Bu dosya bir varlık yedeği değil.';note.className='neg';return}
+  window._imp=rows;note.className='pos';note.textContent=(name?name+': ':'')+rows.length+' kayıt bulundu. Aynı kayıtların üzerine yazılır. Onaylamak için "İçeri al"a bas.';$('#inGo').hidden=false;$('#inGo').scrollIntoView({block:'center'})}
+$('#inFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#inNote').className='';$('#inNote').textContent='Okunuyor…';
+  try{checkImport(await f.text(),f.name)}catch(_){try{const t=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsText(f)});checkImport(t,f.name)}catch(__){$('#inNote').className='neg';$('#inNote').textContent='Dosya okunamadı.'}}});
+$('#inPaste').onclick=()=>checkImport($('#inText').value,'');
 $('#inGo').onclick=async()=>{const rows=window._imp;if(!rows)return;
   rows.forEach(r=>apply(r.koleksiyon,String(r.id),r.veri));save();
-  window._imp=null;$('#inGo').hidden=true;$('#inNote').textContent='';$('#inLbl').dataset.ok='';render();toast(rows.length+' kayıt içeri alındı')};
+  window._imp=null;$('#inGo').hidden=true;$('#inText').value='';$('#inNote').className='pos';$('#inNote').textContent=rows.length+' kayıt içeri alındı.';render();toast(rows.length+' kayıt içeri alındı')};
 
 /* ---------- Başlat ---------- */
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){S.kaynak=d.kaynak||{};S.varlik=d.varlik||{};S.puan=d.puan||{};S.ayar=d.ayar||null}}catch(_){toast('Kayıtlı veriler okunamadı')}
