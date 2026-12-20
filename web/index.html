@@ -36,25 +36,11 @@ button:disabled{opacity:.5}
 table{width:100%;border-collapse:collapse}th{text-align:start;font-size:13px;color:var(--mute);font-weight:500;padding:8px 6px}td{padding:10px 6px;border-top:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
-#login{position:fixed;inset:0;z-index:20;background:var(--em);color:#fff;display:grid;place-items:center;padding:24px}
-#login[hidden]{display:none}
-#login form{display:grid;gap:12px;width:min(380px,100%)}
-#login input{min-height:52px;border-radius:12px;border:0;padding:0 14px;font-size:18px;color:#0a0a0a;background:#fff}
-#login button{background:#04140d;color:#fff;min-height:52px}
-#login .ghost{background:transparent;color:#fff}
-body.out main,body.out nav,body.out header,body.out #alerts{visibility:hidden}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
-<section id="login" hidden><div style="width:min(380px,100%)">
- <h1 style="font-size:44px">Varlık takibi</h1>
- <p>E-postanı yaz, sana bir giriş kodu gönderelim.</p>
- <form id="fMail"><label for="lMail" class="muted" style="color:#e2fff2">E-posta</label><input id="lMail" type="email" autocomplete="email" required><button id="lSend">Kod gönder</button></form>
- <form id="fCode" hidden><label for="lCode" style="color:#e2fff2">Giriş kodu</label><input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required><button id="lGo">Giriş yap</button><button type="button" class="ghost" id="lBack">Başka e-posta</button></form>
- <p id="lMsg" style="min-height:3em"></p>
-</div></section>
 
 
 <style>
@@ -75,7 +61,7 @@ body.out main,body.out nav,body.out header,body.out #alerts{visibility:hidden}
   <div id="bar" role="img" aria-label="Varlık dağılımı"></div>
   <div class="row" style="justify-content:space-between">
     <div class="seg" role="group" aria-label="Dağılım görünümü"><button id="byK" aria-pressed="true">Kaynağa göre</button><button id="byT" aria-pressed="false">Türe göre</button></div>
-    <div class="row" id="heroBtns"><button id="priceBtn">Fiyatları güncelle</button></div>
+    
   </div>
 </div></header>
 
@@ -118,13 +104,13 @@ main{min-height:40vh}
  <section class="view band" id="v-kaynak" hidden><div class="wrap">
   <a href="#ozet" class="ghost" style="color:var(--emk);font-weight:700;text-decoration:none">‹ Kaynaklar</a>
   <div class="hd" style="margin-top:8px"><div><h2 id="kName"></h2><div class="muted" id="kSub"></div></div><div class="big" id="kTotal"></div></div>
-  <div class="row" style="margin-top:14px"><button id="addItem">Varlık ekle</button><label class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);font-weight:700;cursor:pointer">Ekran görüntüsünden güncelle<input type="file" id="shot" accept="image/*" multiple hidden></label><button class="ghost" id="editSrc">Kaynağı düzenle</button></div>
+  <div class="row" style="margin-top:14px"><button id="addItem">Varlık ekle</button><button class="ghost" id="editSrc">Kaynağı düzenle</button></div>
   <div id="importBox"></div>
   <div class="scroll"><table class="stack" id="itemTable"></table></div>
  </div></section>
 
  <section class="view band" id="v-puanlar" hidden><div class="wrap">
-  <div class="hd"><div><h2>Puan listesi</h2><div class="muted">100 üzerinden: kârlılık 30, büyüme 25, borç ve sermaye 25, değerleme 20</div></div><div class="row"><button class="sec" id="addScore">Hisse ekle</button><button id="refreshAll">Hepsini yenile</button></div></div>
+  <div class="hd"><div><h2>Puan listesi</h2><div class="muted">100 üzerinden: kârlılık 30, büyüme 25, borç ve sermaye 25, değerleme 20</div></div><button class="sec" id="addScore">Hisse ekle</button></div>
   <div class="card"><div class="muted">Hisselerinin ağırlıklı ortalaması</div><div class="big" id="pfScore">–</div></div>
   <div id="scoreList"></div>
   <p class="muted">Puan geçmiş bilançoyu ölçer, fiyatın yükseleceğini söylemez. 5 puandan küçük farkları eşit say. Yatırım tavsiyesi değildir.</p>
@@ -142,10 +128,9 @@ main{min-height:40vh}
   <div class="card" id="planOut"></div>
   <div class="card" id="setCard">
    <h3 style="font-size:20px">Hesap ve yedek</h3>
-   <p class="muted">Giriş yapan: <span id="who"></span></p>
+   <p class="muted">Veriler sadece bu telefonda saklanır. Telefon değişirse ya da uygulamayı silersen kaybolmasın diye ara sıra yedek indir.</p>
    <div class="row"><button class="sec" id="outBtn">Yedeği indir</button><label id="inLbl" class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);font-weight:700;cursor:pointer">Yedekten içeri al<input type="file" id="inFile" accept="application/json,.json" hidden></label><button id="inGo" hidden>İçeri al</button></div>
    <p class="muted" id="inNote"></p>
-   <button class="ghost" id="signOut" style="color:var(--red)">Çıkış yap</button>
   </div>
  </div></section>
 </main>
@@ -193,12 +178,19 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="rDel" style="color:var(--red)">Sil</button><div class="row"><button type="button" class="sec" id="rCancel">Vazgeç</button><button>Kaydet</button></div></div>
 </form></dialog>
 
+<dialog id="dScore"><form id="fScore" method="dialog">
+ <h3 style="font-size:24px" id="dScoreT">Puan</h3>
+ <div class="g2"><label>Kod<input id="pcKod" autocapitalize="characters" required></label><label>Şirket<input id="pcAd"></label></div>
+ <div class="g2"><label>Puan (0–100)<input id="pcPuan" inputmode="numeric" required></label><label>Bilanço dönemi<input id="pcDonem" placeholder="2026/12"></label></div>
+ <label>Ölçek<select id="pcOlcek"><option value="hisse">Hisse</option><option value="altin">Altın (ayrı ölçek)</option></select></label>
+ <label>Not<input id="pcNot"></label>
+ <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="pcDel" style="color:var(--red)">Listeden çıkar</button><div class="row"><button type="button" class="sec" id="pcCancel">Vazgeç</button><button>Kaydet</button></div></div>
+</form></dialog>
+
 <dialog id="dInfo"><form method="dialog"><h3 style="font-size:22px" id="infoT"></h3><div id="infoB"></div><button>Tamam</button></form></dialog>
 
 <div id="toast" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

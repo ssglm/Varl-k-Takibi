@@ -1,21 +1,9 @@
 # Varlık takibi
 
-Kişisel varlık ve portföy takibi. Telefonda ana ekrana eklenen bir web uygulaması (PWA).
+Kişisel varlık ve portföy takibi. Telefonda ana ekrana eklenen bir web uygulaması.
 
-- `web/` – uygulama (GitHub Pages'te yayınlanır)
-- `supabase/sema.sql` – veritabanı tabloları ve erişim kuralları (yalnızca izinli e-postalar)
-- `supabase/functions/ai` – ekran görüntüsü okuma, fiyat ve puan (Anthropic API, anahtar sunucuda)
-- `.github/workflows/kurulum.yml` – her `main` güncellemesinde her şeyi kurar ve yayınlar
+- Hesap, sunucu ya da ücretli servis yok.
+- Veriler yalnızca kullanıldığı telefonun tarayıcısında saklanır. Depoda hiçbir kişisel veri yoktur.
+- Yedek: Plan sekmesi → Hesap ve yedek → Yedeği indir / Yedekten içeri al.
 
-Depoda hiçbir kişisel veri, e-posta ya da anahtar yoktur. Hepsi GitHub Secrets ve Supabase'de durur.
-
-## Gerekli GitHub Secrets
-
-| Ad | Nereden |
-|---|---|
-| `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens |
-| `SUPABASE_PROJECT_REF` | Proje adresindeki kod (`https://<REF>.supabase.co`) |
-| `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
-| `IZINLI_EPOSTALAR` | Giriş yapabilecek e-postalar, virgülle |
-
-Pages: Settings → Pages → Source: **GitHub Actions**.
+`web/` klasörü her `main` güncellemesinde GitHub Pages'e yayınlanır (Settings → Pages → Source: GitHub Actions).

@@ -1,4 +1,4 @@
-name: Kur ve yayınla
+name: Yayınla
 
 on:
   push:
@@ -11,95 +11,20 @@ permissions:
   id-token: write
 
 concurrency:
-  group: kurulum
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
 
 jobs:
-  kur:
-    runs-on: ubuntu-latest
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      IZINLI_EPOSTALAR: ${{ secrets.IZINLI_EPOSTALAR }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Gizli ayarları kontrol et
-        run: |
-          eksik=""
-          for v in SUPABASE_ACCESS_TOKEN REF ANTHROPIC_API_KEY IZINLI_EPOSTALAR; do
-            [ -z "${!v}" ] && eksik="$eksik $v"
-          done
-          if [ -n "$eksik" ]; then echo "::error::Eksik gizli ayar:$eksik"; exit 1; fi
-
-      - name: Anahtarları al
-        run: |
-          api="https://api.supabase.com/v1/projects/$REF"
-          keys=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/api-keys?reveal=true")
-          anon=$(echo "$keys" | jq -r '[.[] | select(.name=="anon")][0].api_key')
-          sr=$(echo "$keys"   | jq -r '[.[] | select(.name=="service_role")][0].api_key')
-          if [ -z "$anon" ] || [ "$anon" = "null" ] || [ -z "$sr" ] || [ "$sr" = "null" ]; then
-            echo "::error::Supabase anahtarları alınamadı"; exit 1; fi
-          echo "::add-mask::$sr"
-          echo "ANON=$anon" >> "$GITHUB_ENV"
-          echo "SR=$sr" >> "$GITHUB_ENV"
-
-      - name: Veritabanı şeması
-        run: |
-          q=$(jq -Rs '{query: .}' supabase/sema.sql)
-          curl -fsS -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
-            -d "$q" "https://api.supabase.com/v1/projects/$REF/database/query" > /dev/null
-
-      - name: İzinli e-postalar ve kullanıcılar
-        run: |
-          vals=""
-          IFS=',' read -ra arr <<< "$IZINLI_EPOSTALAR"
-          for e in "${arr[@]}"; do
-            e=$(echo "$e" | tr -d ' ' | tr 'A-Z' 'a-z')
-            [[ "$e" =~ ^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "::error::Geçersiz e-posta"; exit 1; }
-            vals="$vals('$e'),"
-            body=$(jq -n --arg e "$e" '{email:$e, email_confirm:true}')
-            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$REF.supabase.co/auth/v1/admin/users" \
-              -H "apikey: $SR" -H "Authorization: Bearer $SR" -H "Content-Type: application/json" -d "$body")
-            echo "Kullanıcı: $code"
-          done
-          sql="begin; delete from public.izinli; insert into public.izinli(email) values ${vals%,}; commit;"
-          q=$(jq -n --arg s "$sql" '{query:$s}')
-          curl -fsS -X POST -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
-            -d "$q" "https://api.supabase.com/v1/projects/$REF/database/query" > /dev/null
-
-      - name: Giriş ayarları (kodla giriş, yeni kayıt kapalı)
-        run: |
-          tpl='<h2>Varlık takibi</h2><p>Giriş kodun:</p><p style="font-size:32px;font-weight:700;letter-spacing:4px">{{ .Token }}</p><p>Bu kodu sen istemediysen bu e-postayı yok say.</p>'
-          body=$(jq -n --arg t "$tpl" '{disable_signup:true, mailer_subjects_magic_link:"Varlık takibi giriş kodu", mailer_templates_magic_link_content:$t}')
-          curl -fsS -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
-            -d "$body" "https://api.supabase.com/v1/projects/$REF/config/auth" > /dev/null
-
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-
-      - name: Yapay zekâ fonksiyonu
-        run: |
-          supabase secrets set --project-ref "$REF" ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY"
-          supabase functions deploy ai --project-ref "$REF" --no-verify-jwt --use-api
-
-      - name: Uygulama ayarı
-        run: |
-          printf 'window.CFG={url:"https://%s.supabase.co",anon:"%s"};\n' "$REF" "$ANON" > web/config.js
-
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
-
   yayinla:
-    needs: kur
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
       - id: d
         uses: actions/deploy-pages@v4
