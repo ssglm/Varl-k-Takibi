@@ -232,7 +232,33 @@ $('#rDel').onclick=async()=>{const k=[...ayar().kurallar],old=k.splice(editRule,
 $('#esik').addEventListener('change',()=>{const n=parse($('#esik').value);if(n!=null)saveAyar({puanEsik:n})});
 
 /* ---------- Plan ---------- */
-function renderPlan(){
+/* Emeklilik hesabı */
+const emekKalem=v=>inv(v)||/arsa|tarla|bağ|bahçe/i.test(v.ad||'');
+function emekHesap(e){
+  const usd=kur('USD');if(!usd)return null;
+  const its=items().filter(emekKalem),W=its.reduce((s_,v)=>s_+val(v),0),arsa=its.filter(v=>v.tur==='Gayrimenkul'||/arsa|tarla/i.test(v.ad||'')).reduce((s_,v)=>s_+val(v),0);
+  const yas=e.yas,ey=e.emekYas,g=e.giderUsd||1500,r=Math.pow(1+(e.getiri||0)/100,1/12)-1,tas=(ayar().aylikTasarruf||0)/usd;
+  if(!(yas>0)||!(ey>=yas))return {W,arsa,usd,eksik:true};
+  const sim=ekle=>{let w=W/usd;const ayBas=Math.round((ey-yas)*12);for(let m=0;m<ayBas;m++)w=w*(1+r)+(ekle?tas:0);const basta=w;let m=0;while(w>0&&m<1200){w=w*(1+r)-g;m++}return {basta,ay:m,son:m>=1200}};
+  return {W,arsa,usd,g,a:sim(false),b:tas>0?sim(true):null,tas};
+}
+function emekYaz(){const a=ayar(),e={giderUsd:1500,getiri:0,...(a.emek||{})},R=emekHesap(e),o=$('#emekOut');if(!o)return;
+  if(!R){o.innerHTML='<p class="muted">Dolar kuru henüz yüklenmedi.</p>';return}
+  const yasYaz=(ay,ey)=>{const y=Math.floor(ey+ay/12),yl=Math.floor(ay/12),m=ay%12;return y+' yaşına kadar yeter</div><div class="muted">Emeklilikten sonra '+[yl?yl+' yıl':'',m?m+' ay':''].filter(Boolean).join(' ')};
+  let h=`<p class="muted" style="margin:0">Hesaba giren birikim: <strong>${tl(R.W)}</strong> ≈ ${num(R.W/R.usd,0)} $ (dolar ${num(R.usd,2)})${R.arsa?' · arsa/gayrimenkul '+tl(R.arsa)+' dahil':''}. Ev ve araba gibi kullanım varlıkları hariç.</p>`;
+  if(R.eksik)h+='<p style="font-weight:700;margin-top:10px">Şimdiki yaşını ve emekli olmak istediğin yaşı gir.</p>';
+  else{const s1=R.a;h+=`<div style="margin-top:12px"><div class="muted">Bugünkü birikimle, emeklilikte ayda ${num(R.g,0)} $ harcarsan</div><div class="big" style="font-size:26px">${s1.son?'100 yıldan uzun yeter':yasYaz(s1.ay,e.emekYas)}</div><div class="muted">Emeklilik başında ${num(s1.basta,0)} $ olur.</div></div>`;
+    if(R.b){const s2=R.b;h+=`<div style="margin-top:12px"><div class="muted">Emekli olana kadar ayda ${tl(ayar().aylikTasarruf)} (≈ ${num(R.tas,0)} $) biriktirmeye devam edersen</div><div class="big" style="font-size:26px">${s2.son?'100 yıldan uzun yeter':yasYaz(s2.ay,e.emekYas)}</div><div class="muted">Emeklilik başında ${num(s2.basta,0)} $ olur.</div></div>`}
+    h+=`<p class="muted" style="margin-top:12px;font-size:13px">Varsayım: birikim dolar karşılığını korur, dolar bazında yıllık %${num(e.getiri||0,1)} getiri. Gider dolar olarak sabit kalır. Kira, BES maaşı ya da SGK emekli maaşı gibi gelirler hesaba katılmadı.</p>`}
+  o.innerHTML=h}
+function renderEmek(){const c=$('#emekCard');if(!c)return;const a=ayar(),e={giderUsd:1500,getiri:0,...(a.emek||{})};
+  if(!c.dataset.on){c.dataset.on=1;
+    const inp=(id,l,v,ph)=>`<label style="display:grid;gap:4px" class="muted">${l}<input id="${id}" inputmode="decimal" value="${esc(show(v))}" placeholder="${ph||''}" style="min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"></label>`;
+    c.innerHTML=`<h3 style="font-size:20px">Emeklilik</h3><div class="g2" style="margin-top:8px">${inp('eYas','Şimdiki yaşın',e.yas)}${inp('eEmek','Emekli olmak istediğin yaş',e.emekYas)}</div><div class="g2" style="margin-top:10px">${inp('eGid','Emeklilikte aylık gider ($)',e.giderUsd)}${inp('eGet','Yıllık getiri, dolar bazında (%)',e.getiri)}</div><div id="emekOut" style="margin-top:14px"></div>`;
+    const oku=()=>({yas:parse($('#eYas').value),emekYas:parse($('#eEmek').value),giderUsd:parse($('#eGid').value)??1500,getiri:parse($('#eGet').value)??0});
+    c.querySelectorAll('input').forEach(i=>{i.addEventListener('input',()=>{S.ayar={...ayar(),emek:oku()};emekYaz()});i.addEventListener('change',()=>saveAyar({emek:oku()}))})}
+  emekYaz()}
+function renderPlan(){renderEmek();
   const a=ayar(),f=$('#planForm');
   if(!f.dataset.on||document.activeElement?.closest('#planForm')==null){
     const inp=(id,l,v)=>`<label style="display:grid;gap:4px" class="muted">${l}<input id="${id}" inputmode="decimal" value="${esc(show(v))}" style="min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px"></label>`;
