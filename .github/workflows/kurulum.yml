@@ -31,7 +31,7 @@ jobs:
       - name: Fiyatları çek
         continue-on-error: true
         run: |
-          pip install -q yfinance
+          pip install -q yfinance tefas-crawler
           python scripts/fiyat.py "https://ssglm.github.io/Varl-k-Takibi/fiyatlar.json"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

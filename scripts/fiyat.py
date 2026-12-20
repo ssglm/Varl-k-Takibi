@@ -61,33 +61,29 @@ def yahoo():
 
 
 def tefas():
-    bit = datetime.now(TR)
-    bas = bit - timedelta(days=7)
+    from tefas import Crawler
+
+    fonlar = [s.strip() for s in (KOK / "scripts" / "fonlar.txt").read_text().split() if s.strip()]
+    bas = (datetime.now(TR) - timedelta(days=10)).strftime("%Y-%m-%d")
+    c = Crawler()
     sonuc = {}
-    for tip in ("YAT", "EMK", "BYF"):
-        govde = urllib.parse.urlencode({
-            "fontip": tip, "sfontur": "", "fonkod": "", "fongrup": "", "fonturkod": "", "fonunvantip": "",
-            "bastarih": bas.strftime("%d.%m.%Y"), "bittarih": bit.strftime("%d.%m.%Y"),
-        }).encode()
-        req = urllib.request.Request(
-            "https://www.tefas.gov.tr/api/DB/BindHistoryInfo", data=govde,
-            headers={"User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-                     "X-Requested-With": "XMLHttpRequest", "Origin": "https://www.tefas.gov.tr",
-                     "Referer": "https://www.tefas.gov.tr/TarihselVeriler.aspx"})
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                satirlar = json.load(r).get("data", [])
-        except Exception as e:  # noqa: BLE001
-            log("TEFAS", tip, "alınamadı:", e)
-            continue
-        for s in satirlar:
-            kod, fiyat, ms = s.get("FONKODU"), s.get("FIYAT"), s.get("TARIH")
-            if not kod or not fiyat:
+    for kod in fonlar:
+        for tur in ("YAT", "EMK"):
+            try:
+                df = c.fetch(start=bas, name=kod, kind=tur, columns=["code", "date", "price"])
+            except Exception as e:  # noqa: BLE001
+                log("TEFAS", kod, tur, "hata:", e)
                 continue
-            t = datetime.fromtimestamp(int(ms) / 1000, TR).strftime("%Y-%m-%d")
-            if kod not in sonuc or sonuc[kod]["t"] < t:
-                sonuc[kod] = {"f": float(fiyat), "t": t, "k": "TEFAS"}
-        log("TEFAS", tip, len(satirlar), "satır")
+            if df is None or df.empty:
+                continue
+            df = df.dropna(subset=["price"]).sort_values("date")
+            if df.empty:
+                continue
+            son = df.iloc[-1]
+            sonuc[kod] = {"f": float(son["price"]), "t": str(son["date"])[:10], "k": "TEFAS"}
+            break
+        time.sleep(0.3)
+    log("TEFAS:", len(sonuc), "fon /", len(fonlar))
     return sonuc
 
 
