@@ -178,10 +178,14 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
 <dialog id="dItem"><form id="fItem" method="dialog">
  <h3 id="dItemT" style="font-size:24px">Varlık</h3>
  <label>Ad<input id="iAd" required></label>
- <div class="g2"><label>Tür<select id="iTur"></select></label><label>Kod (fiyat için)<input id="iKod" autocapitalize="characters" placeholder="THYAO, ZBJ, GRAM"></label></div>
- <p class="muted" style="margin:0">Kod ve adet girersen fiyat her iş günü otomatik güncellenir (hisse, fon, GRAM, CEYREK, USD, EUR).</p>
- <div class="g2"><label>Adet / gram<input id="iAdet" inputmode="decimal"></label><label>Birim fiyat (TL)<input id="iFiyat" inputmode="decimal"></label></div>
- <div class="g2"><label>Değer (TL)<input id="iDeger" inputmode="decimal" placeholder="Adet ve fiyat yoksa"></label><label>Toplam maliyet (TL)<input id="iMal" inputmode="decimal"></label></div>
+ <div class="g2"><label>Tür<select id="iTur"></select></label><label>Kod (fiyat için)<input id="iKod" autocapitalize="characters" placeholder="THYAO, ZBJ, GRAM" autocomplete="off" autocorrect="off"></label></div>
+ <p id="iOzet" class="card" hidden style="margin:0"></p>
+ <details id="iElle"><summary style="cursor:pointer;font-weight:600">Değeri elle gir <span class="muted" style="font-weight:400">(işlem geçmişi girmeyeceksen)</span></summary>
+ <div style="display:grid;gap:12px;margin-top:10px">
+  <div class="g2"><label>Adet / gram<input id="iAdet" inputmode="decimal"></label><label>Birim fiyat (TL)<input id="iFiyat" inputmode="decimal"></label></div>
+  <div class="g2"><label>Değer (TL)<input id="iDeger" inputmode="decimal" placeholder="Adet ve fiyat yoksa"></label><label>Toplam maliyet (TL)<input id="iMal" inputmode="decimal"></label></div>
+  <p class="muted" style="margin:0">Mevduat, kasadaki altın, araba gibi alım-satım geçmişi tutmayacağın şeyler için.</p>
+ </div></details>
  <label>Etiketler (virgülle)<input id="iEt" placeholder="Koç, Finans"></label>
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="iTampon" style="min-height:auto;width:22px;height:22px"> Acil durum tamponu</label>
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="iKul" style="min-height:auto;width:22px;height:22px"> Kullanım varlığı (oturduğum ev, araba): yatırım hesaplarına girmez</label>
@@ -189,7 +193,6 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <p id="iBilgi" class="muted" hidden style="margin:0"></p>
  <p id="iErr" class="neg" hidden style="margin:0;font-weight:600"></p>
  <div class="row" style="justify-content:space-between"><div class="row"><button type="button" class="ghost" id="iDel" style="color:var(--red)">Sil</button><button type="button" class="sec" id="iTx">İşlemler</button></div><div class="row"><button type="button" class="sec" id="iCancel">Vazgeç</button><button id="iSave">Kaydet</button></div></div>
- <button type="button" class="sec" id="iSaveTx" style="width:100%">Kaydet, işlemleri gir</button>
 </form></dialog>
 
 <dialog id="dTx"><form id="fTx" method="dialog">

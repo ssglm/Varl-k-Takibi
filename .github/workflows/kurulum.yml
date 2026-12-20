@@ -33,6 +33,8 @@ jobs:
         run: |
           pip install -q yfinance tefas-crawler
           python scripts/fiyat.py "https://ssglm.github.io/Varl-k-Takibi/fiyatlar.json"
+      - name: Sürüm damgası
+        run: sed -i "s|src=\"app.js\"|src=\"app.js?v=${GITHUB_SHA::8}\"|" web/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
