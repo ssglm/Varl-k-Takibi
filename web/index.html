@@ -111,6 +111,20 @@ main{min-height:40vh}
   <div class="scroll"><table class="stack" id="itemTable"></table></div>
  </div></section>
 
+ <section class="view band" id="v-islem" hidden><div class="wrap">
+  <a href="#ozet" id="iBack" style="color:var(--emk);font-weight:700;text-decoration:none">‹ Kaynak</a>
+  <div class="hd" style="margin-top:8px"><div><h2 id="iName"></h2><div class="muted" id="iSub"></div></div><button id="addTx">İşlem ekle</button></div>
+  <div class="card" id="txSum"></div>
+  <div id="txList" style="margin-top:8px"></div>
+  <div class="card" id="txPerf"></div>
+ </div></section>
+
+ <section class="view band" id="v-performans" hidden><div class="wrap">
+  <div class="hd"><div><h2>Performans</h2><div class="muted">İşlem girdiğin kalemlerin enflasyona, dolara, altına ve borsaya göre durumu</div></div></div>
+  <div id="perfAll"></div>
+  <div id="perfList"></div>
+ </div></section>
+
  <section class="view band" id="v-puanlar" hidden><div class="wrap">
   <div class="hd"><div><h2>Puan listesi</h2><div class="muted">100 üzerinden: kârlılık 30, büyüme 25, borç ve sermaye 25, değerleme 20</div></div><button class="sec" id="addScore">Hisse ekle</button></div>
   <div class="card"><div class="muted">Hisselerinin ağırlıklı ortalaması</div><div class="big" id="pfScore">–</div></div>
@@ -142,14 +156,14 @@ main{min-height:40vh}
 </main>
 
 <style>
-nav#tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav#tabs a{display:flex;align-items:center;justify-content:center;min-height:56px;text-decoration:none;color:var(--mute);font-weight:700;font-size:15px}
+nav#tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav#tabs a{display:flex;align-items:center;justify-content:center;min-height:56px;text-decoration:none;color:var(--mute);font-weight:700;font-size:14px}
 nav#tabs a[aria-current=page]{color:var(--emk);box-shadow:inset 0 3px 0 var(--em)}
 dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);max-height:90vh}
 dialog::backdrop{background:#000a}
 dialog form{padding:20px;display:grid;gap:12px}
 dialog label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-#sEdit[hidden],#sMoveBox[hidden]{display:none!important}
+#sEdit[hidden],#sMoveBox[hidden],#tAdetL[hidden],#tFiyatL[hidden],#tKomL[hidden],#iTx[hidden]{display:none!important}
 dialog form{overflow-y:auto}
 dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:8px 10px;color:var(--ink)}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -157,7 +171,7 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
 #toast button{background:var(--em);color:#fff;min-height:36px}
 #toast[hidden]{display:none}
 </style>
-<nav id="tabs" aria-label="Bölümler"><a href="#ozet">Özet</a><a href="#puanlar">Puanlar</a><a href="#kurallar">Kurallar</a><a href="#plan">Plan</a></nav>
+<nav id="tabs" aria-label="Bölümler"><a href="#ozet">Özet</a><a href="#performans">Getiri</a><a href="#puanlar">Puanlar</a><a href="#kurallar">Kurallar</a><a href="#plan">Plan</a></nav>
 
 <dialog id="dItem"><form id="fItem" method="dialog">
  <h3 id="dItemT" style="font-size:24px">Varlık</h3>
@@ -170,7 +184,16 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="iTampon" style="min-height:auto;width:22px;height:22px"> Acil durum tamponu</label>
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="iKul" style="min-height:auto;width:22px;height:22px"> Kullanım varlığı (oturduğum ev, araba): yatırım hesaplarına girmez</label>
  <label>Not<input id="iNot"></label>
- <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="iDel" style="color:var(--red)">Sil</button><div class="row"><button type="button" class="sec" id="iCancel">Vazgeç</button><button id="iSave">Kaydet</button></div></div>
+ <div class="row" style="justify-content:space-between"><div class="row"><button type="button" class="ghost" id="iDel" style="color:var(--red)">Sil</button><button type="button" class="sec" id="iTx">İşlemler</button></div><div class="row"><button type="button" class="sec" id="iCancel">Vazgeç</button><button id="iSave">Kaydet</button></div></div>
+</form></dialog>
+
+<dialog id="dTx"><form id="fTx" method="dialog">
+ <h3 style="font-size:24px;outline:none" id="dTxT" tabindex="-1" autofocus>İşlem</h3>
+ <div class="g2"><label>Tarih<input id="tTarih" type="date" required></label><label>Tür<select id="tTip"><option value="alis">Alış</option><option value="satis">Satış</option><option value="temettu">Temettü</option><option value="bedelsiz">Bedelsiz</option><option value="bedelli">Bedelli</option></select></label></div>
+ <div class="g2"><label id="tAdetL">Adet<input id="tAdet" inputmode="decimal"></label><label id="tFiyatL">Birim fiyat (TL)<input id="tFiyat" inputmode="decimal"></label></div>
+ <label id="tKomL">Komisyon (TL)<input id="tKom" inputmode="decimal" placeholder="İsteğe bağlı"></label>
+ <label>Not<input id="tNot"></label>
+ <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="tDel" style="color:var(--red)">Sil</button><div class="row"><button type="button" class="sec" id="tCancel">Vazgeç</button><button>Kaydet</button></div></div>
 </form></dialog>
 
 <dialog id="dSrc"><form id="fSrc" method="dialog">

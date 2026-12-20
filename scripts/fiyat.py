@@ -97,6 +97,45 @@ def tefas():
     return sonuc
 
 
+def gecmis(onceki_url):
+    """Karşılaştırma için uzun dönem günlük kapanışlar: dolar, gram altın, BIST 100, TUPRS."""
+    import yfinance as yf
+
+    hedef = KOK / "web" / "gecmis.json"
+    try:
+        df = yf.download(["USDTRY=X", "GC=F", "XU100.IS", "TUPRS.IS"], period="15y", interval="1d",
+                         group_by="ticker", auto_adjust=False, progress=False, threads=True)
+        seri = {}
+        for sym, kod in (("USDTRY=X", "USD"), ("XU100.IS", "XU100"), ("TUPRS.IS", "TUPRS"), ("GC=F", "_ONS")):
+            s_ = df[sym]["Close"].dropna()
+            seri[kod] = {d.strftime("%Y-%m-%d"): float(v) for d, v in s_.items()}
+        usd, ons = seri["USD"], seri.pop("_ONS")
+        gram, son_usd = {}, None
+        for d in sorted(set(usd) | set(ons)):
+            son_usd = usd.get(d, son_usd)
+            if d in ons and son_usd:
+                gram[d] = ons[d] * son_usd / 31.1035
+        seri["GRAM"] = gram
+        out = {}
+        for kod, m in seri.items():
+            ks = sorted(m)
+            if len(ks) < 100:
+                raise RuntimeError(f"{kod} için yetersiz veri")
+            out[kod] = {"t": ks, "f": [round(m[k], 4) for k in ks]}
+        hedef.write_text(json.dumps({"guncel": datetime.now(TR).isoformat(timespec="minutes"), "seri": out},
+                                    separators=(",", ":")))
+        log("Geçmiş:", {k: len(v["t"]) for k, v in out.items()})
+    except Exception as e:  # noqa: BLE001
+        log("Geçmiş alınamadı, önceki korunuyor:", e)
+        if onceki_url:
+            try:
+                u = onceki_url.rsplit("/", 1)[0] + "/gecmis.json"
+                with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=30) as r:
+                    hedef.write_bytes(r.read())
+            except Exception as e2:  # noqa: BLE001
+                log("Önceki geçmiş de alınamadı:", e2)
+
+
 def main():
     fiyatlar = onceki()
     for ad, fn in (("Yahoo", yahoo), ("TEFAS", tefas)):
@@ -110,6 +149,7 @@ def main():
     CIKTI.write_text(json.dumps({"guncel": datetime.now(TR).isoformat(timespec="minutes"), "fiyatlar": fiyatlar},
                                 ensure_ascii=False, separators=(",", ":")))
     log("Toplam:", len(fiyatlar), "fiyat →", CIKTI)
+    gecmis(ONCEKI_URL)
 
 
 if __name__ == "__main__":
