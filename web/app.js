@@ -83,7 +83,7 @@ function renderKaynak(){
   const list=items(curK).sort((a,b)=>val(b)-val(a)),kt=list.reduce((a,v)=>a+val(v),0),T=total(),hk=hItems(curK).reduce((a,v)=>a+val(v),0);
   $('#kName').textContent=s.ad;$('#kSub').textContent=(s.not?s.not+' · ':'')+(hk?'Toplamın '+pct(T?hk/T*100:0)+'\'i':'Kullanım varlığı, toplama girmiyor');$('#kTotal').textContent=tl(kt);
   if(!list.length){$('#itemTable').innerHTML=`<tbody><tr><td class="muted" style="padding:20px 0">Bu kaynakta henüz kalem yok. "Varlık ekle" ile değerini gir, ya da ekran görüntüsü yükle.</td></tr></tbody>`;return}
-  const rowH=v=>{const d=val(v),kz=v.maliyet!=null?d-v.maliyet:null,kp=kz!=null&&v.maliyet?kz/v.maliyet*100:null,p=S.puan[(v.kod||'').toUpperCase()];
+  const rowH=v=>{const d=val(v),kz=v.maliyet!=null?d-v.maliyet:null,kp=kz!=null&&v.maliyet>0?kz/v.maliyet*100:null,p=S.puan[(v.kod||'').toUpperCase()];
     const back=kz!=null&&kz<0?` · başabaş için %${num(-kz/d*100)}`:'';
     return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')}${v.adet!=null&&v.fiyat!=null?' · '+num(v.adet,4)+' × '+num(v.fiyat,4)+(v.birim&&v.birim!=='TRY'?' '+sym(v.birim):''):(v.birim&&v.birim!=='TRY'?' · '+fmtB(+v.deger||0,v.birim):'')}${p?' · puan '+p.puan:''}${txOf(v.id).length?' · '+txOf(v.id).length+' işlem':''}${isTamp(v)?' · tampon':''}${isKul(v)?' · kullanım':''}${(v.etiketler||[]).length?' · '+esc(v.etiketler.join(', ')):''}</span></td><td class="n">${tl(d)}</td><td class="n">${pct(kt?d/kt*100:0)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'<span class="muted">maliyet yok</span>':(kz>=0?'+':'')+tl(kz)+'<br><span class="muted">'+(kp!=null?(kp>=0?'+':'')+pct(kp):'')+back+'</span>'}</td></tr>`};
   const kapali=v=>val(v)<1e-6&&!(+v.adet>0)&&txOf(v.id).length>0;
@@ -123,7 +123,7 @@ function kilitle(el,on){el.readOnly=on;el.style.opacity=on?.55:'';el.tabIndex=on
 function itemKilit(){const tx=!!(editId&&txOf(editId).length),kod=kodBul(),B=$('#iBirim').value,p=B==='TRY'?oto(kod):null;document.querySelectorAll('.bSym').forEach(e=>e.textContent=sym(B));
   if(p)$('#iFiyat').value=show(p.f);kilitle($('#iFiyat'),!!p);kilitle($('#iDeger'),!!p);
   const oz=$('#iOzet');
-  if(tx){const h=hesap(editId),f=p?p.f:S.varlik[editId].fiyat;oz.innerHTML=`<strong>${num(h.adet,4)} adet</strong> · ortalama maliyet ${num(h.ort,4)} ${sym(B)}<br>${f!=null?'Değer '+(B==='TRY'?tl(h.adet*f):fmtB(h.adet*f,B)+' ≈ '+tl(h.adet*f*kur(B)))+(p?' <span class="muted">(fiyat '+num(p.f,4)+', '+p.t.split('-').reverse().join('.')+')</span>':''):''}<br><span class="muted">İşlem geçmişinden hesaplanıyor.</span>`;oz.hidden=false}
+  if(tx){const h=hesap(editId),f=p?p.f:S.varlik[editId].fiyat;oz.innerHTML=`<strong>${num(h.adet,4)} adet</strong> · net maliyet ${h.netOrt>0?num(h.netOrt,4)+' '+sym(B):'çıkarıldı'} <span class="muted">(ortalama alış ${num(h.ort,4)})</span><br>${f!=null?'Değer '+(B==='TRY'?tl(h.adet*f):fmtB(h.adet*f,B)+' ≈ '+tl(h.adet*f*kur(B)))+(p?' <span class="muted">(fiyat '+num(p.f,4)+', '+p.t.split('-').reverse().join('.')+')</span>':''):''}<br><span class="muted">İşlem geçmişinden hesaplanıyor.</span>`;oz.hidden=false}
   else if(p){oz.innerHTML=`<span class="muted">Fiyat otomatik gelir: ${num(p.f,4)} TL (${p.t.split('-').reverse().join('.')})${$('#iKod').value.trim()?'':' · kod: '+esc(kod.toUpperCase())}</span>`;oz.hidden=false}
   else oz.hidden=true}
 $('#iBirim').addEventListener('change',()=>{if($('#iFiyat').readOnly&&$('#iBirim').value!=='TRY')$('#iFiyat').value='';itemKilit()});
@@ -141,7 +141,7 @@ async function itemKaydet(){
   const p=B==='TRY'?oto(kod):null;
   if(B!=='TRY'&&old.fiyatTarih&&(old.birim||'TRY')!==B){o.fiyatTarih=null;o.fiyatKaynak=null}
   if(p){o.fiyat=p.f;o.fiyatTarih=p.t;o.fiyatKaynak=p.k}
-  if(tx){S.varlik[id]={...S.varlik[id],birim:o.birim};const h=hesap(id);o.adet=+h.adet.toFixed(6);o.maliyet=+h.mal.toFixed(2);if(o.fiyat==null)o.fiyat=h.sonF;if(o.fiyat!=null)o.deger=o.adet*o.fiyat}
+  if(tx){S.varlik[id]={...S.varlik[id],birim:o.birim};const h=hesap(id);o.adet=+h.adet.toFixed(6);o.maliyet=+(h.adet?h.net:h.mal).toFixed(2);if(o.fiyat==null)o.fiyat=h.sonF;if(o.fiyat!=null)o.deger=o.adet*o.fiyat}
   else if(elle){o.adet=parse($('#iAdet').value);o.maliyet=parse($('#iMal').value);if(!p){o.fiyat=parse($('#iFiyat').value);o.fiyatTarih=null;o.fiyatKaynak=null}
     o.deger=o.adet!=null&&o.fiyat!=null?o.adet*o.fiyat:parse($('#iDeger').value);
     if(o.deger==null){err.textContent=o.adet==null?'Adet gir ya da Değer alanına toplam tutarı yaz.':'Birim fiyatı da gir.';err.hidden=false;err.scrollIntoView({block:'center'});return}}
@@ -347,18 +347,19 @@ const TIPLER={alis:'Alış',satis:'Satış',temettu:'Temettü',bedelsiz:'Bedelsi
 const txOf=id=>Object.values(S.islem).filter(t=>t.varlik===id).sort((a,b)=>a.tarih.localeCompare(b.tarih)||String(a.id).localeCompare(String(b.id)));
 function kurT(b,t){if(!b||b==='TRY')return 1;const p=fiyatTarihte(GEC?.seri?.[b],t);return p||kur(b)}
 function hesap(id){
-  const v=S.varlik[id]||{},b=v.birim||'TRY';let adet=0,mal=0,malB=0,ger=0,tem=0,sonF=null;const akis=[],list=txOf(id);
+  const v=S.varlik[id]||{},b=v.birim||'TRY';let adet=0,mal=0,malB=0,ger=0,tem=0,sonF=null,netB=0;const akis=[],list=txOf(id);
   for(const t of list){const a=+t.adet||0,f=+t.fiyat||0,k=+t.komisyon||0,q=kurT(b,t.tarih);
-    if(t.tip==='alis'){adet+=a;malB+=a*f+k;mal+=(a*f+k)*q;akis.push({t:t.tarih,v:(a*f+k)*q});sonF=f}
-    else if(t.tip==='bedelli'){const n=adet*a/100;adet+=n;malB+=n*f+k;mal+=(n*f+k)*q;akis.push({t:t.tarih,v:(n*f+k)*q})}
+    if(t.tip==='alis'){netB+=a*f+k;adet+=a;malB+=a*f+k;mal+=(a*f+k)*q;akis.push({t:t.tarih,v:(a*f+k)*q});sonF=f}
+    else if(t.tip==='bedelli'){const n=adet*a/100;netB+=n*f+k;adet+=n;malB+=n*f+k;mal+=(n*f+k)*q;akis.push({t:t.tarih,v:(n*f+k)*q})}
     else if(t.tip==='bedelsiz'){adet+=adet*a/100}
-    else if(t.tip==='satis'){const oT=adet?mal/adet:0,oB=adet?malB/adet:0,n=Math.min(a,adet);ger+=(n*f-k)*q-oT*n;mal-=oT*n;malB-=oB*n;adet-=n;akis.push({t:t.tarih,v:-(n*f-k)*q});sonF=f}
-    else if(t.tip==='temettu'){tem+=f*q;akis.push({t:t.tarih,v:-f*q})}}
+    else if(t.tip==='satis'){const oT=adet?mal/adet:0,oB=adet?malB/adet:0,n=Math.min(a,adet);netB-=n*f-k;ger+=(n*f-k)*q-oT*n;mal-=oT*n;malB-=oB*n;adet-=n;akis.push({t:t.tarih,v:-(n*f-k)*q});sonF=f}
+    else if(t.tip==='temettu'){netB-=f;tem+=f*q;akis.push({t:t.tarih,v:-f*q})}}
   if(adet<1e-9){adet=0;mal=0;malB=0}
-  return {adet,mal,ort:adet?malB/adet:0,ger,tem,akis,n:list.length,sonF,b};
+  const net=akis.reduce((s_,x)=>s_+x.v,0);
+  return {adet,mal,ort:adet?malB/adet:0,ger,tem,akis,n:list.length,sonF,b,net,netOrt:adet?netB/adet:null};
 }
 function syncTx(id){const v=S.varlik[id];if(!v)return;const h=hesap(id);if(!h.n)return;
-  const fiyat=v.fiyat??h.sonF;S.varlik[id]={...v,adet:+h.adet.toFixed(6),maliyet:+h.mal.toFixed(2),fiyat,deger:fiyat!=null?h.adet*fiyat:v.deger}}
+  const fiyat=v.fiyat??h.sonF;S.varlik[id]={...v,adet:+h.adet.toFixed(6),maliyet:+(h.adet?h.net:h.mal).toFixed(2),fiyat,deger:fiyat!=null?h.adet*fiyat:v.deger}}
 function syncAll(){Object.keys(S.varlik).forEach(syncTx)}
 
 /* Enflasyon ve karşılaştırma serileri */
@@ -396,11 +397,13 @@ function kartlar(akis,son,baslik){
 /* İşlem görünümü */
 function renderIslem(){
   const v=S.varlik[curI];if(!v){$('#iName').textContent='Kalem bulunamadı';$('#txList').innerHTML='';$('#txPerf').innerHTML='';return}
-  const h=hesap(curI),d=val(v),kz=d-h.mal;
+  const h=hesap(curI),d=val(v);
   $('#iBack').href='#k-'+v.kaynak;$('#iBack').textContent='‹ '+(S.kaynak[v.kaynak]?.ad||'Kaynak');
   $('#iName').textContent=v.ad;$('#iSub').textContent=(v.kod?v.kod+' · ':'')+(v.birim&&v.birim!=='TRY'?sym(v.birim)+' · ':'')+(v.fiyat!=null?'fiyat '+num(v.fiyat,4)+(v.birim&&v.birim!=='TRY'?' '+sym(v.birim):'')+(v.fiyatTarih?' ('+v.fiyatTarih.split('-').reverse().join('.')+')':''):'fiyat yok');
-  $('#txSum').innerHTML=h.n?`<div class="g2"><div><div class="muted">Elde</div><div class="big" style="font-size:22px">${num(h.adet,4)} adet</div></div><div><div class="muted">Ortalama maliyet</div><div class="big" style="font-size:22px">${num(h.ort,4)}${v.birim&&v.birim!=='TRY'?' '+sym(v.birim):''}</div></div></div>
-   <div class="g2" style="margin-top:10px"><div><div class="muted">Elindekinin kâr/zararı</div><div class="big ${kz>=0?'pos':'neg'}" style="font-size:22px">${(kz>=0?'+':'')+tl(kz)}</div></div><div><div class="muted">Satış ve temettüden</div><div class="big ${h.ger+h.tem>=0?'pos':'neg'}" style="font-size:22px">${(h.ger+h.tem>=0?'+':'')+tl(h.ger+h.tem)}</div></div></div>`
+  const SB=v.birim&&v.birim!=='TRY'?' '+sym(v.birim):'',top=d-h.net,acikKZ=h.adet?d-h.mal:0,gecmis=top-acikKZ;
+  $('#txSum').innerHTML=h.n?`<div class="g2"><div><div class="muted">Elde</div><div class="big" style="font-size:22px">${num(h.adet,4)} adet</div></div><div><div class="muted">Net maliyet (adet başı)</div><div class="big" style="font-size:22px">${h.adet?(h.netOrt>0?num(h.netOrt,4)+SB:'Maliyetini çıkardın'):'–'}</div><div class="muted" style="font-size:13px">Temettü ve satışlar düşülmüş</div></div></div>
+   <div class="g2" style="margin-top:10px"><div><div class="muted">Toplam kâr/zarar</div><div class="big ${top>=0?'pos':'neg'}" style="font-size:22px">${(top>=0?'+':'')+tl(top)}</div></div><div><div class="muted">Ortalama alış fiyatı</div><div style="font-size:18px;font-weight:700">${h.adet?num(h.ort,4)+SB:'–'}</div></div></div>
+   <p class="muted" style="margin:8px 0 0;font-size:14px">${h.adet?`Elindekinin fiyat farkı ${(acikKZ>=0?'+':'')+tl(acikKZ)}, `:''}satışlar ve temettülerden ${(gecmis>=0?'+':'')+tl(gecmis)}.</p>`
    :'<p class="muted">Henüz işlem yok. İlk alışını ekleyince adet ve maliyet işlemlerden hesaplanır.</p>';
   const list=txOf(curI);
   $('#txList').innerHTML=list.length?list.slice().reverse().map(t=>{const a=+t.adet||0,f=+t.fiyat||0,k=+t.komisyon||0;
