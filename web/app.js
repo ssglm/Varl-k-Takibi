@@ -232,6 +232,7 @@ $('#rDel').onclick=async()=>{const k=[...ayar().kurallar],old=k.splice(editRule,
 $('#esik').addEventListener('change',()=>{const n=parse($('#esik').value);if(n!=null)saveAyar({puanEsik:n})});
 
 /* ---------- Plan ---------- */
+let planAcik=false;
 /* Emeklilik hesabı */
 const emekKalem=v=>inv(v)||/arsa|tarla|bağ|bahçe/i.test(v.ad||'');
 function emekHesap(e){
@@ -283,8 +284,9 @@ function renderPlan(){renderEmek();
   for(let m=1;m<=12;m++){let x=a.aylikTasarruf;const t=Math.min(need,x);need-=t;x-=t;acc.Tampon+=t;a.dagilim.forEach(d=>acc[d.ad]+=x*(+d.oran||0)/so);if(need<=0&&doneM==null&&a.aylikGider)doneM=m;months.push({m,t,rest:x})}
   const tot=a.aylikTasarruf*12,ent=Object.entries(acc).filter(([,v])=>v>0);
   out.innerHTML=`<h3 style="font-size:20px">12 ayda ${tl(tot)} birikir</h3><p class="muted">Getiri dahil değil. ${a.aylikGider?(doneM?'Tampon '+doneM+'. ayda hedefe ulaşır.':'Tampon 12 ayda hedefe ulaşmıyor.'):'Aylık gider girilmediği için tampon hesaplanmadı.'}${Math.abs(so-100)>0.5&&a.dagilim.length?' Dağılım oranları toplamı %'+num(so)+', orantılı bölündü.':''}</p>
-  ${ent.map(([k,v])=>`<div style="margin-top:10px"><div class="row" style="justify-content:space-between"><span>${esc(k)}</span><strong>${tl(v)}</strong></div><div class="sbar"><i style="width:${v/tot*100}%"></i></div></div>`).join('')}
-  <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Ay</th><th class="n">Tampona</th><th class="n">Yatırıma</th></tr></thead><tbody>${months.map(r=>`<tr><td>${r.m}</td><td class="n">${tl(r.t)}</td><td class="n">${tl(r.rest)}</td></tr>`).join('')}</tbody></table></div>`;
+  <details id="planDet"${planAcik?' open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Dağılım ve ay ay tablo</summary>${ent.map(([k,v])=>`<div style="margin-top:10px"><div class="row" style="justify-content:space-between"><span>${esc(k)}</span><strong>${tl(v)}</strong></div><div class="sbar"><i style="width:${v/tot*100}%"></i></div></div>`).join('')}
+  <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Ay</th><th class="n">Tampona</th><th class="n">Yatırıma</th></tr></thead><tbody>${months.map(r=>`<tr><td>${r.m}</td><td class="n">${tl(r.t)}</td><td class="n">${tl(r.rest)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  $('#planDet').addEventListener('toggle',e=>planAcik=e.target.open);
 }
 
 /* ---------- Alerts ---------- */
