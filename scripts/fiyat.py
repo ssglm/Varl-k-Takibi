@@ -40,7 +40,7 @@ def yahoo():
 
     hisseler = [s.strip() for s in (KOK / "scripts" / "hisseler.txt").read_text().split() if s.strip()]
     semboller = {f"{h}.IS": h for h in hisseler}
-    semboller.update({"ALTINS1.IS": "ALTIN.S1", "USDTRY=X": "USD", "EURTRY=X": "EUR", "GC=F": "_ONS"})
+    semboller.update({"ALTINS1.IS": "ALTIN.S1", "ALTIN.IS": "_ALTIN2", "ALTINS.IS": "_ALTIN3", "USDTRY=X": "USD", "EURTRY=X": "EUR", "GC=F": "_ONS"})
     df = yf.download(list(semboller), period="7d", interval="1d", group_by="ticker",
                      auto_adjust=False, progress=False, threads=True)
     sonuc = {}
@@ -52,6 +52,11 @@ def yahoo():
             sonuc[kod] = {"f": round(float(seri.iloc[-1]), 4), "t": seri.index[-1].strftime("%Y-%m-%d"), "k": "Yahoo"}
         except Exception:  # noqa: BLE001
             continue
+    for alt in ("_ALTIN2", "_ALTIN3"):
+        v = sonuc.pop(alt, None)
+        if v and "ALTIN.S1" not in sonuc:
+            sonuc["ALTIN.S1"] = v
+            log("Altın sertifikası kaynağı:", alt)
     ons, usd = sonuc.pop("_ONS", None), sonuc.get("USD")
     if ons and usd:
         sonuc["GRAM"] = {"f": round(ons["f"] * usd["f"] / 31.1035, 2), "t": ons["t"], "k": "Ons × dolar (hesaplanan)"}
@@ -64,16 +69,21 @@ def tefas():
     from tefas import Crawler
 
     fonlar = [s.strip() for s in (KOK / "scripts" / "fonlar.txt").read_text().split() if s.strip()]
-    bas = (datetime.now(TR) - timedelta(days=10)).strftime("%Y-%m-%d")
+    simdi = datetime.now(TR)
+    bas = (simdi - timedelta(days=10)).strftime("%Y-%m-%d")
+    bit = simdi.strftime("%Y-%m-%d")
     c = Crawler()
     sonuc = {}
     for kod in fonlar:
         for tur in ("YAT", "EMK"):
-            try:
-                df = c.fetch(start=bas, name=kod, kind=tur, columns=["code", "date", "price"])
-            except Exception as e:  # noqa: BLE001
-                log("TEFAS", kod, tur, "hata:", e)
-                continue
+            df = None
+            for deneme in range(3):
+                try:
+                    df = c.fetch(start=bas, end=bit, name=kod, kind=tur, columns=["code", "date", "price"])
+                    break
+                except Exception as e:  # noqa: BLE001
+                    log("TEFAS", kod, tur, "deneme", deneme + 1, "hata:", e)
+                    time.sleep(5 * (deneme + 1))
             if df is None or df.empty:
                 continue
             df = df.dropna(subset=["price"]).sort_values("date")
@@ -82,7 +92,7 @@ def tefas():
             son = df.iloc[-1]
             sonuc[kod] = {"f": float(son["price"]), "t": str(son["date"])[:10], "k": "TEFAS"}
             break
-        time.sleep(0.3)
+        time.sleep(1.5)
     log("TEFAS:", len(sonuc), "fon /", len(fonlar))
     return sonuc
 
