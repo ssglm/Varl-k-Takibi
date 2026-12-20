@@ -81,6 +81,9 @@ tr.grp td{background:var(--bg2,rgba(0,0,0,.04));padding-top:14px;border-top:2px 
 main{min-height:40vh}
 .view[hidden]{display:none}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px}
+.src{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:box-shadow .1s}
+.src.surukle{position:relative;z-index:5;opacity:.92;box-shadow:0 10px 30px rgba(0,0,0,.25)!important;transition:none}
+body.suruk{overflow:hidden;-webkit-user-select:none;user-select:none}
 .src{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border-radius:16px;padding:14px;text-decoration:none;color:inherit;min-height:76px}
 .dot{width:14px;height:14px;border-radius:4px;box-shadow:0 0 0 1px var(--line)}
 .src strong{font-size:18px}
@@ -101,6 +104,7 @@ main{min-height:40vh}
  <section class="view band" id="v-ozet"><div class="wrap">
   <div class="hd"><h2>Kaynaklar</h2><button class="sec" id="addSrc">Kaynak ekle</button></div>
   <div class="list" id="srcList"></div>
+  <p class="muted" style="margin:8px 0 0;font-size:13px">Sırayı değiştirmek için kaynağa basılı tut ve sürükle.</p>
   <div class="card" id="bufCard"></div>
  </div></section>
 

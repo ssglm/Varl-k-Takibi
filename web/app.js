@@ -69,7 +69,7 @@ function renderHero(){
 function renderOzet(){
   const T=total(),ks=srcs();
   $('#srcList').innerHTML=ks.length?ks.map(s=>{const all=items(s.id),hv=hItems(s.id).reduce((a,x)=>a+val(x),0),v=all.reduce((a,x)=>a+val(x),0),w=T?hv/T*100:0,n=all.length,c=PALC[srcColor(s.id)],onlyK=n&&all.every(x=>!inv(x));
-    return `<a class="src" href="#k-${esc(s.id)}"><span class="dot" style="background:${c}"></span><span><strong>${esc(s.ad)}</strong><br><span class="muted">${n?n+' kalem':'Boş, değer ekle'}${onlyK?' · kullanım':''}${s.not?' · '+esc(s.not):''}</span></span><span class="v">${tl(v)}<br><span class="muted">${onlyK&&!dahil()?'toplama girmez':pct(w)}</span></span><span class="pb"><i style="width:${w}%;background:${c}"></i></span></a>`}).join('')
+    return `<a class="src" draggable="false" data-s="${esc(s.id)}" href="#k-${esc(s.id)}"><span class="dot" style="background:${c}"></span><span><strong>${esc(s.ad)}</strong><br><span class="muted">${n?n+' kalem':'Boş, değer ekle'}${onlyK?' · kullanım':''}${s.not?' · '+esc(s.not):''}</span></span><span class="v">${tl(v)}<br><span class="muted">${onlyK&&!dahil()?'toplama girmez':pct(w)}</span></span><span class="pb"><i style="width:${w}%;background:${c}"></i></span></a>`}).join('')
     :`<div class="empty">Henüz kaynak yok. Midas, BES, banka hesabı, fiziki altın, arsa veya araba gibi her varlık yerini bir kaynak olarak ekle.</div>`;
   const a=ayar(),tv=items().filter(isTamp).reduce((s,v)=>s+val(v),0);
   if(a.aylikGider){const ay=tv/a.aylikGider,need=Math.max(0,a.tamponHedefAy*a.aylikGider-tv);
@@ -392,6 +392,28 @@ function renderPerf(){
 }
 $('#perfList').addEventListener('click',e=>{const r=e.target.closest('[data-i]');if(r)location.hash='i-'+r.dataset.i});
 async function veriYukle(){try{const [a,b]=await Promise.all(['enflasyon.json','gecmis.json'].map(f=>fetch(f+'?t='+Math.floor(Date.now()/36e5)).then(r=>r.ok?r.json():null).catch(()=>null)));ENF=a;GEC=b;if(Object.values(S.varlik).some(v=>v.birim&&v.birim!=='TRY')){syncAll();save();render()}else if(route==='performans'||route.startsWith('i-'))render()}catch(_){}}
+
+/* Kaynak sırası: uzun basıp sürükle */
+(()=>{const L=$('#srcList');let tm=null,drag=null,sx=0,sy=0,engel=false;
+  const bit=()=>{clearTimeout(tm);tm=null};
+  const yer=y=>{const els=[...L.querySelectorAll('.src')].filter(e=>e!==drag.el);let i=els.length;for(let k=0;k<els.length;k++){const r=els[k].getBoundingClientRect();if(y<r.top+r.height/2){i=k;break}}return {els,i}};
+  function bas(e){const el=e.target.closest('.src');if(!el)return;const p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;
+    tm=setTimeout(()=>{tm=null;const r=el.getBoundingClientRect();drag={el,dy:sy-r.top,h:r.height,y0:r.top};el.classList.add('surukle');document.body.classList.add('suruk');try{navigator.vibrate?.(15)}catch(_){}},420)}
+  function oynat(e){const p=e.touches?e.touches[0]:e;
+    if(tm&&(Math.abs(p.clientX-sx)>8||Math.abs(p.clientY-sy)>8))bit();
+    if(!drag)return;e.preventDefault();drag.el.style.transform=`translateY(${p.clientY-sy}px)`;
+    const {els,i}=yer(p.clientY);els.forEach((x,k)=>x.style.boxShadow=k===i?'0 -3px 0 var(--emk)':(k===els.length-1&&i===els.length?'0 3px 0 var(--emk)':''));
+    if(p.clientY<60)scrollBy(0,-8);else if(p.clientY>innerHeight-90)scrollBy(0,8)}
+  function birak(e){bit();if(!drag)return;const p=e.changedTouches?e.changedTouches[0]:e;const {els,i}=yer(p.clientY);
+    const sira=els.map(x=>x.dataset.s);sira.splice(i,0,drag.el.dataset.s);drag.el.classList.remove('surukle');drag.el.style.transform='';els.forEach(x=>x.style.boxShadow='');document.body.classList.remove('suruk');
+    drag=null;engel=true;setTimeout(()=>engel=false,400);
+    const eski=srcs().map(x=>x.id).join(),yeni=sira.join();if(eski!==yeni){sira.forEach((id,k)=>{if(S.kaynak[id])S.kaynak[id]={...S.kaynak[id],sira:k}});save();render();toast('Sıra değişti')}}
+  L.addEventListener('touchstart',bas,{passive:true});L.addEventListener('touchmove',oynat,{passive:false});L.addEventListener('touchend',birak);L.addEventListener('touchcancel',birak);
+  L.addEventListener('mousedown',bas);addEventListener('mousemove',e=>{if(drag||tm)oynat(e)});addEventListener('mouseup',e=>{if(drag||tm)birak(e)});
+  L.addEventListener('click',e=>{if(engel){e.preventDefault();e.stopPropagation()}},true);
+  L.addEventListener('dragstart',e=>e.preventDefault());
+  L.addEventListener('contextmenu',e=>{if(e.target.closest('.src'))e.preventDefault()});
+})();
 
 /* ---------- Başlat ---------- */
 try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){S.kaynak=d.kaynak||{};S.varlik=d.varlik||{};S.puan=d.puan||{};S.islem=d.islem||{};S.ayar=d.ayar||null}}catch(_){toast('Kayıtlı veriler okunamadı')}
