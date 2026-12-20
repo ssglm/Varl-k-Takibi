@@ -106,8 +106,11 @@ $('#iCancel').onclick=()=>$('#dItem').close();
 $('#fItem').addEventListener('submit',async e=>{e.preventDefault();
   const old=editId?S.varlik[editId]:{};const id=editId||uid();
   const o={id,kaynak:old.kaynak||curK,ad:$('#iAd').value.trim(),tur:$('#iTur').value,kod:$('#iKod').value.trim().toUpperCase()||null,adet:parse($('#iAdet').value),fiyat:parse($('#iFiyat').value),deger:parse($('#iDeger').value),maliyet:parse($('#iMal').value),etiketler:$('#iEt').value.split(',').map(s=>s.trim()).filter(Boolean),tampon:$('#iTampon').checked,kullanim:$('#iKul').checked,not:$('#iNot').value.trim()||null,guncel:today(),fiyatKaynak:null,fiyatTarih:null};
+  if(o.adet!=null&&o.fiyat==null&&o.kod){const p=FIY[o.kod],es=Object.values(S.varlik).find(v=>v.id!==id&&(v.kod||'').toUpperCase()===o.kod&&v.fiyat>0);
+    if(p&&p.f>0){o.fiyat=p.f;o.fiyatTarih=p.t;o.fiyatKaynak=p.k||null}else if(es){o.fiyat=es.fiyat;o.fiyatTarih=es.fiyatTarih||null}}
   if(o.adet!=null&&o.fiyat!=null)o.deger=o.adet*o.fiyat;
-  if(o.deger==null){toast('Değer gir, ya da adet ve birim fiyatı birlikte gir');return}
+  const err=$('#iErr');err.hidden=true;
+  if(o.deger==null){err.textContent=o.adet==null&&o.fiyat==null?'Kaydetmek için adet girmen lazım (fiyatı bilinen kodlarda fiyat kendisi gelir) ya da Değer alanına toplam tutarı yaz.':o.adet==null?'Adet de gir.':'Bu kodun fiyatı otomatik bulunamadı, birim fiyatı da gir.';err.hidden=false;err.scrollIntoView({block:'center'});return}
   if(await put('varlik/'+id,o))$('#dItem').close();
 });
 $('#iDel').onclick=async()=>{const b=$('#iDel');if(b.textContent==='Sil'){b.textContent='Silmek için tekrar dokun';return}
@@ -358,8 +361,9 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){S.kaynak=d.kayna
 try{navigator.storage?.persist?.()}catch(_){}
 if(!Object.keys(S.kaynak).length&&!Object.keys(S.varlik).length)$('#totalSub').textContent='Başlamak için kaynak ekle ya da Plan sekmesinden yedeği içeri al';
 go();
+let FIY={};
 async function fiyatYukle(){try{
-  const r=await fetch('fiyatlar.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const F=(await r.json()).fiyatlar||{};let n=0;
+  const r=await fetch('fiyatlar.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const F=(await r.json()).fiyatlar||{};FIY=F;let n=0;
   for(const v of Object.values(S.varlik)){if(!v.kod||v.adet==null)continue;const p=F[String(v.kod).toUpperCase()];if(!p||!(p.f>0))continue;
     const ref=v.fiyatTarih||v.guncel||'';if(!(p.t>ref||(p.t===v.fiyatTarih&&p.f!==v.fiyat)))continue;
     S.varlik[v.id]={...v,fiyat:p.f,deger:v.adet*p.f,fiyatTarih:p.t,fiyatKaynak:p.k||null,guncel:p.t};n++}
