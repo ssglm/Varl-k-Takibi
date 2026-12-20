@@ -206,7 +206,9 @@ $('#byT').onclick=()=>{byT=true;$('#byT').setAttribute('aria-pressed','true');$(
 $('#outBtn').onclick=async()=>{const all=[];Object.entries({kaynak:S.kaynak,varlik:S.varlik,puan:S.puan}).forEach(([k,m])=>Object.values(m).forEach(v=>all.push({koleksiyon:k,id:k==='puan'?v.kod:v.id,veri:v})));if(S.ayar)all.push({koleksiyon:'ayar',id:'genel',veri:S.ayar});
   const blob=new Blob([JSON.stringify(all,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='varlik-yedek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 function checkImport(txt,name){const note=$('#inNote');let rows;
-  try{rows=JSON.parse(String(txt).replace(/^\uFEFF/,'').trim())}catch(_){note.textContent='Bu bir yedek dosyası değil ya da dosya bozuk.';note.className='neg';return}
+  let t=String(txt).replace(/[\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019\u201A\u2032]/g,"'").replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').replace(/\u00A0/g,' ').trim();
+  const i0=t.indexOf('['),i1=t.lastIndexOf(']');if(i0>=0&&i1>i0&&!t.startsWith('{'))t=t.slice(i0,i1+1);
+  try{rows=JSON.parse(t)}catch(err){note.className='neg';note.textContent='Metin okunamadı ('+t.length+' karakter'+(t.length<9000?', eksik kopyalanmış olabilir':'')+'). '+(err.message||'');return}
   if(rows&&!Array.isArray(rows)&&rows.kaynak){const a=[];['kaynak','varlik','puan'].forEach(k=>Object.entries(rows[k]||{}).forEach(([id,v])=>a.push({koleksiyon:k,id,veri:v})));if(rows.ayar)a.push({koleksiyon:'ayar',id:'genel',veri:rows.ayar});rows=a}
   if(!Array.isArray(rows)||!rows.length||!rows.every(r=>r&&['kaynak','varlik','puan','ayar'].includes(r.koleksiyon)&&r.id!=null&&r.veri&&typeof r.veri==='object')){note.textContent='Bu dosya bir varlık yedeği değil.';note.className='neg';return}
   window._imp=rows;note.className='pos';note.textContent=(name?name+': ':'')+rows.length+' kayıt bulundu. Aynı kayıtların üzerine yazılır. Onaylamak için "İçeri al"a bas.';$('#inGo').hidden=false;$('#inGo').scrollIntoView({block:'center'})}

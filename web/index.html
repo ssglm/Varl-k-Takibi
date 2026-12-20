@@ -132,7 +132,7 @@ main{min-height:40vh}
    <div class="row"><button class="sec" id="outBtn">Yedeği indir</button><label id="inLbl" class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);font-weight:700;cursor:pointer">Yedekten içeri al<input type="file" id="inFile" hidden></label><button id="inGo" hidden>İçeri al</button></div>
    <p id="inNote" style="font-weight:700"></p>
    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Dosya seçilemiyorsa: yedeğin metnini yapıştır</summary>
-    <textarea id="inText" rows="5" style="width:100%;margin-top:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font-size:16px" placeholder="Yedek dosyasının içeriğini buraya yapıştır"></textarea>
+    <textarea id="inText" rows="5" autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false" style="width:100%;margin-top:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font-size:16px" placeholder="Yedek dosyasının içeriğini buraya yapıştır"></textarea>
     <button class="sec" id="inPaste" style="margin-top:8px">Metni kontrol et</button>
    </details>
   </div>
