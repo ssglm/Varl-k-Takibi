@@ -73,7 +73,7 @@ function renderOzet(){
 
 /* ---------- Kaynak ---------- */
 function renderKaynak(){
-  const s=S.kaynak[curK];if(!s){$('#kName').textContent='Kaynak bulunamadı';$('#itemTable').innerHTML='';return}
+  $('#kPie').innerHTML='';const s=S.kaynak[curK];if(!s){$('#kName').textContent='Kaynak bulunamadı';$('#itemTable').innerHTML='';return}
   const list=items(curK).sort((a,b)=>val(b)-val(a)),kt=list.reduce((a,v)=>a+val(v),0),T=total(),hk=hItems(curK).reduce((a,v)=>a+val(v),0);
   $('#kName').textContent=s.ad;$('#kSub').textContent=(s.not?s.not+' · ':'')+(hk?'Toplamın '+pct(T?hk/T*100:0)+'\'i':'Kullanım varlığı, toplama girmiyor');$('#kTotal').textContent=tl(kt);
   if(!list.length){$('#itemTable').innerHTML=`<tbody><tr><td class="muted" style="padding:20px 0">Bu kaynakta henüz kalem yok. "Varlık ekle" ile değerini gir, ya da ekran görüntüsü yükle.</td></tr></tbody>`;return}
@@ -85,15 +85,20 @@ function renderKaynak(){
   const TUR_AD={Hisse:'Borsa',Fon:'Fonlar',Altın:'Altın'};
   const g={};acik.forEach(v=>{const k=v.tur||'Diğer';(g[k]=g[k]||[]).push(v)});
   const gs=Object.entries(g).sort((x,y)=>y[1].reduce((a,v)=>a+val(v),0)-x[1].reduce((a,v)=>a+val(v),0));
-  const head=(ad,n,top,pay,kz,extra,data)=>`<tr class="grp"${data||''}><td><strong style="font-size:17px">${ad}</strong> <span class="muted">${n} kalem${extra||''}</span></td><td class="n"><strong>${top==null?'':tl(top)}</strong></td><td class="n">${pay==null?'':pct(pay)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'':(kz>=0?'+':'')+tl(kz)}</td></tr>`;
-  let body='';
-  if(gs.length>1||kap.length){gs.forEach(([k,vs])=>{const top=vs.reduce((a,v)=>a+val(v),0),m=vs.filter(v=>v.maliyet!=null),kz=m.length?m.reduce((a,v)=>a+val(v)-v.maliyet,0):null;body+=head(esc(TUR_AD[k]||k),vs.length,top,kt?top/kt*100:0,kz)+vs.map(rowH).join('')});
-    if(kap.length){const r=kap.reduce((a,v)=>{const h=hesap(v.id);return a+h.ger+h.tem},0);body+=head('Kapanmış pozisyonlar',kap.length,null,null,r,' · gerçekleşen kâr/zarar + temettü · '+(kapAcik?'gizle':'göster'),' data-kap="1" style="cursor:pointer"')+(kapAcik?kap.sort((a,b)=>String(a.ad).localeCompare(b.ad)).map(v=>{const h=hesap(v.id),z=h.ger+h.tem;return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')} · ${txOf(v.id).length} işlem</span></td><td class="n muted">kapalı</td><td class="n"></td><td class="n ${z>=0?'pos':'neg'}">${(z>=0?'+':'')+tl(z)}</td></tr>`}).join(''):'')}}
+  const GR={Hisse:'#14b8a6',Fon:'#7cc4ff',Altın:'#f5c542'},ekR=['#ff6b8a','#c6b3ff','#ff9a6b','#b6e36b','#a3a3a3'];
+  const head=(key,ad,n,top,pay,kz,extra,renk)=>{const ac=acikG.has(curK+'|'+key);return `<tr class="grp" data-g="${esc(key)}" style="cursor:pointer"><td><span style="display:inline-block;width:1.1em">${ac?'▾':'▸'}</span>${renk?`<span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${renk};margin-inline-end:6px"></span>`:''}<strong style="font-size:17px">${ad}</strong> <span class="muted">${n} kalem${extra||''}</span></td><td class="n"><strong>${top==null?'':tl(top)}</strong></td><td class="n">${pay==null?'':pct(pay)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'':(kz>=0?'+':'')+tl(kz)}</td></tr>`};
+  let body='',dil=[];
+  if(gs.length>1||kap.length){gs.forEach(([k,vs],i)=>{const top=vs.reduce((a,v)=>a+val(v),0),m=vs.filter(v=>v.maliyet!=null),kz=m.length?m.reduce((a,v)=>a+val(v)-v.maliyet,0):null,renk=GR[k]||ekR[i%ekR.length];dil.push({ad:TUR_AD[k]||k,v:top,renk});body+=head(k,esc(TUR_AD[k]||k),vs.length,top,kt?top/kt*100:0,kz,'',renk)+(acikG.has(curK+'|'+k)?vs.map(rowH).join(''):'')});
+    if(kap.length){const r=kap.reduce((a,v)=>{const h=hesap(v.id);return a+h.ger+h.tem},0);body+=head('__kap','Kapanmış pozisyonlar',kap.length,null,null,r,' · gerçekleşen kâr/zarar + temettü')+(acikG.has(curK+'|__kap')?kap.sort((a,b)=>String(a.ad).localeCompare(b.ad)).map(v=>{const h=hesap(v.id),z=h.ger+h.tem;return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')} · ${txOf(v.id).length} işlem</span></td><td class="n muted">kapalı</td><td class="n"></td><td class="n ${z>=0?'pos':'neg'}">${(z>=0?'+':'')+tl(z)}</td></tr>`}).join(''):'')}}
   else body=list.map(rowH).join('');
+  $('#kPie').innerHTML=dil.length>1?pasta(dil,kt):'';
   $('#itemTable').innerHTML=`<thead><tr><th>Varlık</th><th class="n">Değer</th><th class="n">Pay</th><th class="n">Kâr/zarar</th></tr></thead><tbody>`+body+'</tbody>';
 }
-let kapAcik=false;
-$('#itemTable').addEventListener('click',e=>{if(e.target.closest('tr[data-kap]')){kapAcik=!kapAcik;renderKaynak();return}const tr=e.target.closest('tr[data-id]');if(tr)openItem(tr.dataset.id)});
+const acikG=new Set();
+function pasta(d,T){const R=70,r=44,c=80;let a=-Math.PI/2,yol='';const pt=(ang,rr)=>(c+rr*Math.cos(ang)).toFixed(2)+' '+(c+rr*Math.sin(ang)).toFixed(2);
+  d.filter(x=>x.v>0).forEach(x=>{const s=x.v/T*Math.PI*2,b=a+Math.min(s,Math.PI*2-1e-4),L=s>Math.PI?1:0;yol+=`<path d="M${pt(a,R)} A${R} ${R} 0 ${L} 1 ${pt(b,R)} L${pt(b,r)} A${r} ${r} 0 ${L} 0 ${pt(a,r)}Z" fill="${x.renk}" stroke="var(--bg,#fff)" stroke-width="2"/>`;a=b});
+  return `<div class="card" style="display:flex;align-items:center;gap:18px;margin-top:14px;flex-wrap:wrap"><svg viewBox="0 0 160 160" width="150" height="150" role="img" aria-label="Dağılım">${yol}<text x="80" y="78" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">Toplam</text><text x="80" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${tl(T).replace(' TL','')}</text></svg><div style="display:grid;gap:8px;flex:1;min-width:140px">${d.map(x=>`<div style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:3px;background:${x.renk};flex:none"></span><span style="flex:1">${esc(x.ad)}</span><strong>${pct(T?x.v/T*100:0)}</strong></div>`).join('')}</div></div>`}
+$('#itemTable').addEventListener('click',e=>{{const g=e.target.closest('tr[data-g]');if(g){const k=curK+'|'+g.dataset.g;acikG.has(k)?acikG.delete(k):acikG.add(k);renderKaynak();return}}const tr=e.target.closest('tr[data-id]');if(tr)openItem(tr.dataset.id)});
 
 function openItem(id){
   editId=id;const v=id?S.varlik[id]:{tur:'Hisse'};
