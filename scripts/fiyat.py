@@ -40,7 +40,7 @@ def yahoo():
 
     hisseler = [s.strip() for s in (KOK / "scripts" / "hisseler.txt").read_text().split() if s.strip()]
     semboller = {f"{h}.IS": h for h in hisseler}
-    semboller.update({"ALTINS1.IS": "ALTIN.S1", "ALTIN.IS": "_ALTIN2", "ALTINS.IS": "_ALTIN3", "USDTRY=X": "USD", "EURTRY=X": "EUR", "GC=F": "_ONS"})
+    semboller.update({"ALTINS1.IS": "ALTIN.S1", "ALTIN.IS": "_ALTIN2", "ALTINS.IS": "_ALTIN3", "USDTRY=X": "USD", "EURTRY=X": "EUR", "GBPTRY=X": "GBP", "GC=F": "_ONS"})
     df = yf.download(list(semboller), period="7d", interval="1d", group_by="ticker",
                      auto_adjust=False, progress=False, threads=True)
     sonuc = {}
@@ -103,11 +103,16 @@ def gecmis(onceki_url):
 
     hedef = KOK / "web" / "gecmis.json"
     try:
-        df = yf.download(["USDTRY=X", "GC=F", "XU100.IS", "TUPRS.IS"], period="15y", interval="1d",
+        df = yf.download(["USDTRY=X", "EURTRY=X", "GBPTRY=X", "GC=F", "XU100.IS", "TUPRS.IS"], period="15y", interval="1d",
                          group_by="ticker", auto_adjust=False, progress=False, threads=True)
         seri = {}
-        for sym, kod in (("USDTRY=X", "USD"), ("XU100.IS", "XU100"), ("TUPRS.IS", "TUPRS"), ("GC=F", "_ONS")):
-            s_ = df[sym]["Close"].dropna()
+        for sym, kod in (("USDTRY=X", "USD"), ("EURTRY=X", "EUR"), ("GBPTRY=X", "GBP"), ("XU100.IS", "XU100"), ("TUPRS.IS", "TUPRS"), ("GC=F", "_ONS")):
+            try:
+                s_ = df[sym]["Close"].dropna()
+            except Exception:  # noqa: BLE001
+                if kod in ("EUR", "GBP"):
+                    continue
+                raise
             seri[kod] = {d.strftime("%Y-%m-%d"): float(v) for d, v in s_.items()}
         usd, ons = seri["USD"], seri.pop("_ONS")
         gram, son_usd = {}, None
@@ -120,6 +125,8 @@ def gecmis(onceki_url):
         for kod, m in seri.items():
             ks = sorted(m)
             if len(ks) < 100:
+                if kod in ("EUR", "GBP"):
+                    continue
                 raise RuntimeError(f"{kod} için yetersiz veri")
             out[kod] = {"t": ks, "f": [round(m[k], 4) for k in ks]}
         hedef.write_text(json.dumps({"guncel": datetime.now(TR).isoformat(timespec="minutes"), "seri": out},

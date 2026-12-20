@@ -179,11 +179,12 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <h3 id="dItemT" style="font-size:24px">Varlık</h3>
  <label>Ad<input id="iAd" required></label>
  <div class="g2"><label>Tür<select id="iTur"></select></label><label>Kod (fiyat için)<input id="iKod" autocapitalize="characters" placeholder="THYAO, ZBJ, GRAM" autocomplete="off" autocorrect="off"></label></div>
+ <label>Para birimi<select id="iBirim"><option value="TRY">Türk lirası (TL)</option><option value="USD">Dolar ($)</option><option value="EUR">Euro (€)</option><option value="GBP">Sterlin (£)</option></select></label>
  <p id="iOzet" class="card" hidden style="margin:0"></p>
  <details id="iElle"><summary style="cursor:pointer;font-weight:600">Değeri elle gir <span class="muted" style="font-weight:400">(işlem geçmişi girmeyeceksen)</span></summary>
  <div style="display:grid;gap:12px;margin-top:10px">
-  <div class="g2"><label>Adet / gram<input id="iAdet" inputmode="decimal"></label><label>Birim fiyat (TL)<input id="iFiyat" inputmode="decimal"></label></div>
-  <div class="g2"><label>Değer (TL)<input id="iDeger" inputmode="decimal" placeholder="Adet ve fiyat yoksa"></label><label>Toplam maliyet (TL)<input id="iMal" inputmode="decimal"></label></div>
+  <div class="g2"><label>Adet / gram<input id="iAdet" inputmode="decimal"></label><label>Birim fiyat (<span class="bSym">TL</span>)<input id="iFiyat" inputmode="decimal"></label></div>
+  <div class="g2"><label>Değer (<span class="bSym">TL</span>)<input id="iDeger" inputmode="decimal" placeholder="Adet ve fiyat yoksa"></label><label>Toplam maliyet (TL)<input id="iMal" inputmode="decimal"></label></div>
   <p class="muted" style="margin:0">Mevduat, kasadaki altın, araba gibi alım-satım geçmişi tutmayacağın şeyler için.</p>
  </div></details>
  <label>Etiketler (virgülle)<input id="iEt" placeholder="Koç, Finans"></label>
