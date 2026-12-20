@@ -48,8 +48,8 @@ async function del(path){const [k,id]=path.split('/');apply(k,id,null);save();re
 function renderHero(){
   const T=total();$('#total').textContent=tl(T);$('#hLbl').textContent=dahil()?'Toplam servet':'Yatırım varlıkları';$('#kulDahil').checked=dahil();const KT=kulTotal();$('#kulRow').hidden=!KT;
   const ks=srcs();
-  const st=items().map(v=>v.guncel).filter(Boolean).sort().pop();
-  $('#stamp').textContent=st?'Son güncelleme '+st.split('-').reverse().join('.'):'';
+  const st=items().map(v=>v.fiyatTarih).filter(Boolean).sort().pop()||items().map(v=>v.guncel).filter(Boolean).sort().pop();
+  $('#stamp').textContent=st?(items().some(v=>v.fiyatTarih)?'Fiyatlar ':'Son güncelleme ')+st.split('-').reverse().join('.'):'';
   $('#totalSub').textContent=ks.length?ks.length+' kaynak, '+items().length+' kalem'+(KT&&!dahil()?' · ev ve araba hariç ('+tl(KT)+')':''):'Henüz kaynak yok';
   let parts;
   if(!byT)parts=ks.map(s=>({ad:s.ad,v:hItems(s.id).reduce((a,x)=>a+val(x),0),c:PAL[srcColor(s.id)]}));
@@ -93,7 +93,7 @@ $('#addItem').onclick=()=>openItem(null);
 $('#iCancel').onclick=()=>$('#dItem').close();
 $('#fItem').addEventListener('submit',async e=>{e.preventDefault();
   const old=editId?S.varlik[editId]:{};const id=editId||uid();
-  const o={id,kaynak:old.kaynak||curK,ad:$('#iAd').value.trim(),tur:$('#iTur').value,kod:$('#iKod').value.trim().toUpperCase()||null,adet:parse($('#iAdet').value),fiyat:parse($('#iFiyat').value),deger:parse($('#iDeger').value),maliyet:parse($('#iMal').value),etiketler:$('#iEt').value.split(',').map(s=>s.trim()).filter(Boolean),tampon:$('#iTampon').checked,kullanim:$('#iKul').checked,not:$('#iNot').value.trim()||null,guncel:today(),fiyatKaynak:old.fiyatKaynak||null};
+  const o={id,kaynak:old.kaynak||curK,ad:$('#iAd').value.trim(),tur:$('#iTur').value,kod:$('#iKod').value.trim().toUpperCase()||null,adet:parse($('#iAdet').value),fiyat:parse($('#iFiyat').value),deger:parse($('#iDeger').value),maliyet:parse($('#iMal').value),etiketler:$('#iEt').value.split(',').map(s=>s.trim()).filter(Boolean),tampon:$('#iTampon').checked,kullanim:$('#iKul').checked,not:$('#iNot').value.trim()||null,guncel:today(),fiyatKaynak:null,fiyatTarih:null};
   if(o.adet!=null&&o.fiyat!=null)o.deger=o.adet*o.fiyat;
   if(o.deger==null){toast('Değer gir, ya da adet ve birim fiyatı birlikte gir');return}
   if(await put('varlik/'+id,o))$('#dItem').close();
@@ -249,4 +249,13 @@ try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){S.kaynak=d.kayna
 try{navigator.storage?.persist?.()}catch(_){}
 if(!Object.keys(S.kaynak).length&&!Object.keys(S.varlik).length)$('#totalSub').textContent='Başlamak için kaynak ekle ya da Plan sekmesinden yedeği içeri al';
 go();
+async function fiyatYukle(){try{
+  const r=await fetch('fiyatlar.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const F=(await r.json()).fiyatlar||{};let n=0;
+  for(const v of Object.values(S.varlik)){if(!v.kod||v.adet==null)continue;const p=F[String(v.kod).toUpperCase()];if(!p||!(p.f>0))continue;
+    const ref=v.fiyatTarih||v.guncel||'';if(!(p.t>ref||(p.t===v.fiyatTarih&&p.f!==v.fiyat)))continue;
+    S.varlik[v.id]={...v,fiyat:p.f,deger:v.adet*p.f,fiyatTarih:p.t,fiyatKaynak:p.k||null,guncel:p.t};n++}
+  if(n){save();render();toast(n+' kalemin fiyatı güncellendi')}
+}catch(_){}}
+fiyatYukle();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fiyatYukle()});
 }

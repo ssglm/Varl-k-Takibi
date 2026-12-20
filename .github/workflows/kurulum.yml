@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "30 15 * * 1-5"   # 18:30 TR, borsa kapanışından sonra
+    - cron: "0 6 * * 2-6"     # 09:00 TR, gece açıklanan fon fiyatları için
 
 permissions:
   contents: read
@@ -12,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   yayinla:
@@ -22,9 +25,15 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/setup-python@v5
         with:
-          enablement: true
+          python-version: "3.12"
+      - name: Fiyatları çek
+        continue-on-error: true
+        run: |
+          pip install -q yfinance
+          python scripts/fiyat.py "https://ssglm.github.io/Varl-k-Takibi/fiyatlar.json"
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
