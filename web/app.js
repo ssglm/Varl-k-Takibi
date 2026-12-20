@@ -387,10 +387,15 @@ function renderPerf(){
   const akis=its.flatMap(v=>hesap(v.id).akis).sort((a,b)=>a.t.localeCompare(b.t)),son=its.reduce((s,v)=>s+val(v),0);
   $('#perfAll').innerHTML=`<div class="card"><h3 style="font-size:20px">İşlem girilen ${its.length} kalemin toplamı</h3>${kartlar(akis,son,'Aynı parayla')}</div>`;
   const E1=endeks(ENF?.tuik);
-  $('#perfList').innerHTML=`<h3 style="font-size:20px;margin-top:20px">Kalem kalem</h3><div class="scroll"><table class="stack"><thead><tr><th>Kalem</th><th class="n">Kâr/zarar</th><th class="n">Yıllık</th><th class="n">TÜİK'e göre</th></tr></thead><tbody>${its.map(v=>{const h=hesap(v.id),d=val(v),yat=h.akis.filter(a=>a.v>0).reduce((s,a)=>s+a.v,0),net=d-h.mal+h.ger+h.tem,x=xirr(h.akis,d),tu=simule(h.akis,t=>seviye(E1,t),E1&&E1.idx[E1.son]);
-    return `<tr data-i="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${h.n} işlem · yatırılan ${tl(yat)}</span></td><td class="n ${net>=0?'pos':'neg'}">${(net>=0?'+':'')+tl(net)}</td><td class="n">${x==null?'–':(x>=0?'+':'')+pct(x*100)}</td><td class="n ${tu&&d>=tu?'pos':'neg'}">${tu?(d>=tu?'+':'')+pct((d/tu-1)*100):'–'}</td></tr>`}).join('')}</tbody></table></div>`;
+  const sat=v=>{const h=hesap(v.id),d=val(v),yat=h.akis.filter(a=>a.v>0).reduce((s,a)=>s+a.v,0),net=d-h.mal+h.ger+h.tem,x=xirr(h.akis,d),tu=simule(h.akis,t=>seviye(E1,t),E1&&E1.idx[E1.son]);
+    return `<tr data-i="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${h.n} işlem · yatırılan ${tl(yat)}</span></td><td class="n ${net>=0?'pos':'neg'}">${(net>=0?'+':'')+tl(net)}</td><td class="n">${x==null?'–':(x>=0?'+':'')+pct(x*100)}</td><td class="n ${tu&&d>=tu?'pos':'neg'}">${tu?(d>=tu?'+':'')+pct((d/tu-1)*100):'–'}</td></tr>`};
+  const acik=its.filter(v=>hesap(v.id).adet>0),kap=its.filter(v=>!(hesap(v.id).adet>0)).sort((a,b)=>String(a.ad).localeCompare(b.ad,'tr'));
+  const kNet=kap.reduce((s_,v)=>{const h=hesap(v.id);return s_+h.ger+h.tem},0),kAc=acikG.has('perf|kap');
+  const kRow=kap.length?`<tr class="grp" data-pk="1" style="cursor:pointer"><td><span style="display:inline-block;width:1.1em">${kAc?'▾':'▸'}</span><strong style="font-size:17px">Portföyde olmayanlar</strong> <span class="muted">${kap.length} kalem</span></td><td class="n ${kNet>=0?'pos':'neg'}"><strong>${(kNet>=0?'+':'')+tl(kNet)}</strong></td><td class="n"></td><td class="n"></td></tr>`:'';
+  $('#perfList').innerHTML=`<h3 style="font-size:20px;margin-top:20px">Kalem kalem</h3><div class="scroll"><table class="stack"><thead><tr><th>Kalem</th><th class="n">Kâr/zarar</th><th class="n">Yıllık</th><th class="n">TÜİK'e göre</th></tr></thead><tbody>${acik.map(sat).join('')+kRow+(kAc?kap.map(sat).join(''):'')}</tbody></table></div>`;
+
 }
-$('#perfList').addEventListener('click',e=>{const r=e.target.closest('[data-i]');if(r)location.hash='i-'+r.dataset.i});
+$('#perfList').addEventListener('click',e=>{if(e.target.closest('tr[data-pk]')){acikG.has('perf|kap')?acikG.delete('perf|kap'):acikG.add('perf|kap');renderPerf();return}const r=e.target.closest('[data-i]');if(r)location.hash='i-'+r.dataset.i});
 async function veriYukle(){try{const [a,b]=await Promise.all(['enflasyon.json','gecmis.json'].map(f=>fetch(f+'?t='+Math.floor(Date.now()/36e5)).then(r=>r.ok?r.json():null).catch(()=>null)));ENF=a;GEC=b;if(Object.values(S.varlik).some(v=>v.birim&&v.birim!=='TRY')){syncAll();save();render()}else if(route==='performans'||route.startsWith('i-'))render()}catch(_){}}
 
 /* Kaynak sırası: uzun basıp sürükle */
