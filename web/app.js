@@ -246,12 +246,25 @@ function emekHesap(e){
 }
 function emekYaz(){const a=ayar(),e={giderUsd:1500,getiri:0,getiri2:3,...(a.emek||{})},R=emekHesap(e),o=$('#emekOut');if(!o)return;
   if(!R){o.innerHTML='<p class="muted">Dolar kuru henüz yüklenmedi.</p>';return}
-  const yasYaz=(ay,ey)=>{const y=Math.floor(ey+ay/12),yl=Math.floor(ay/12),m=ay%12;return y+' yaşına kadar yeter</div><div class="muted">Emeklilikten sonra '+[yl?yl+' yıl':'',m?m+' ay':''].filter(Boolean).join(' ')};
-  let h=`<p class="muted" style="margin:0">Hesaba giren birikim: <strong>${tl(R.W)}</strong> ≈ ${num(R.W/R.usd,0)} $ (dolar ${num(R.usd,2)})${R.arsa?' · arsa/gayrimenkul '+tl(R.arsa)+' dahil':''}. Ev ve araba gibi kullanım varlıkları hariç.</p>`;
-  if(R.eksik)h+='<p style="font-weight:700;margin-top:10px">Şimdiki yaşını ve emekli olmak istediğin yaşı gir.</p>';
-  else{const s1=R.a;h+=`<div style="margin-top:12px"><div class="muted">Bugünkü birikimle, emeklilikte ayda ${num(R.g,0)} $ harcarsan</div><div class="big" style="font-size:26px">${s1.basta<=0?'Emeklilikte birikim kalmıyor</div><div class="muted">Planlı harcamalardan sonra '+num(-s1.basta,0)+' $ eksik':s1.son?'100 yaşına kadar yetiyor, bitmiyor</div><div>':yasYaz(s1.ay,e.emekYas)}</div><div class="muted">${s1.basta>0?'Emeklilik başında '+num(s1.basta,0)+' $ olur'+(R.hTop?' (planlı harcamalar düşüldükten sonra)':'')+'.':''}</div></div>`;
-    if(R.b){const s2=R.b;h+=`<div style="margin-top:12px"><div class="muted">Emekli olana kadar ayda ${tl(ayar().aylikTasarruf)} (≈ ${num(R.tas,0)} $) biriktirmeye devam edersen</div><div class="big" style="font-size:26px">${s2.basta<=0?'Emeklilikte birikim kalmıyor</div><div class="muted">Planlı harcamalardan sonra '+num(-s2.basta,0)+' $ eksik':s2.son?'100 yaşına kadar yetiyor, bitmiyor</div><div>':yasYaz(s2.ay,e.emekYas)}</div><div class="muted">${s2.basta>0?'Emeklilik başında '+num(s2.basta,0)+' $ olur'+(R.hTop?' (planlı harcamalar düşüldükten sonra)':'')+'.':''}</div></div>`}
-    h+=`<p class="muted" style="margin-top:12px;font-size:13px">Varsayım: emekliliğe kadar dolar bazında yıllık %${num(e.getiri||0,1)}, emeklilikten sonra yıllık %${num(e.getiri2??3,1)} getiri (aylık bileşik). Gider dolar olarak sabit kalır. ${e.sgkMaas?'SGK maaşı '+num(e.sgkYas??e.emekYas,0)+' yaşından itibaren ayda '+tl(e.sgkMaas)+' (≈ '+num(R.sgk,0)+' $) olarak eklendi ve bugünkü kurla dolar değerini koruduğu varsayıldı. ':''}${R.hTop?'Planlı harcamalar bugünkü kurla dolara çevrildi (toplam ≈ '+num(R.hTop,0)+' $). ':''}Kira ve BES maaşı gibi gelirler hesaba katılmadı.</p>`}
+  if(R.eksik){o.innerHTML='<p style="font-weight:700">Şimdiki yaşını ve emekli olmak istediğin yaşı gir.</p>';return}
+  const u=R.usd,S1=R.b||R.a,yil=e.emekYas-e.yas,tasTL=ayar().aylikTasarruf||0,birTL=R.b?tasTL*Math.round(yil*12):0,harTL=R.hTop*u,bastaTL=S1.basta*u,getTL=bastaTL-(R.W+birTL-harTL);
+  const sure=ay=>{const yl=Math.floor(ay/12),m=ay%12;return [yl?yl+' yıl':'',m?m+' ay':''].filter(Boolean).join(' ')||'0 ay'};
+  const satir=(l,v,isaret,kalin)=>`<div class="row" style="justify-content:space-between;padding:6px 0;${kalin?'border-top:2px solid var(--line);font-weight:700':''}"><span>${isaret?`<span style="display:inline-block;width:1.2em">${isaret}</span>`:''}${l}</span><span>${tl(v)}</span></div>`;
+  let ana,alt;
+  if(S1.basta<=0){const ay=Math.max(1,Math.round(yil*12)),ek=-bastaTL/ay;ana='Bu planla para emekliliğe yetmiyor';alt=`Emekli olduğunda ${tl(-bastaTL)} eksiğin oluyor. Bunu kapatmak için ayda yaklaşık <strong>${tl(ek)}</strong> daha biriktirmen gerekir.`}
+  else if(S1.son){ana='Paran 100 yaşına kadar yetiyor';alt=`Emeklilikte ayda ${num(R.g,0)} $ (≈ ${tl(R.g*u)}) harcasan da bitmiyor.`}
+  else{ana=`Paran ${Math.floor(e.emekYas+S1.ay/12)} yaşına kadar yeter`;alt=`Emekli olduktan sonra ${sure(S1.ay)} boyunca ayda ${num(R.g,0)} $ (≈ ${tl(R.g*u)}) harcayabilirsin.`}
+  let h=`<div class="big" style="font-size:26px">${ana}</div><p style="margin:6px 0 0">${alt}</p>
+  <h4 style="font-size:16px;margin:16px 0 4px">Emekli olduğunda elinde ne olur <span class="muted" style="font-weight:400">(bugünkü parayla)</span></h4>
+  ${satir('Bugünkü birikimin',R.W)}${R.b?satir(`${num(yil,0)} yıl boyunca ayda ${tl(tasTL)} birikim`,birTL,'+'):''}${Math.abs(getTL)>1?satir('Getiri',getTL,getTL>=0?'+':'−'):''}${harTL?satir('Büyük harcamalar',harTL,'−'):''}${satir('Emekli olduğunda',bastaTL,'=',true)}
+  <h4 style="font-size:16px;margin:16px 0 4px">Emeklilikte her ay</h4>
+  ${satir(`Harcama (${num(R.g,0)} $)`,R.g*u,'−')}${R.sgk?satir(`SGK maaşı (${num(e.sgkYas??e.emekYas,0)} yaşından itibaren)`,R.sgk*u,'+'):''}<p class="muted" style="margin:4px 0 0">Kalan para yılda %${num(e.getiri2??3,1)} büyümeye devam eder.</p>
+  <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Varsayımlar</summary><ul class="muted" style="margin:6px 0 0;padding-inline-start:18px;font-size:14px">
+   <li>Tüm tutarlar bugünkü dolar kuruyla (${num(u,2)} TL) çevrildi; paranın dolar karşılığını koruduğu kabul edildi.</li>
+   <li>Hesaba giren birikim: ev ve araba hariç tüm yatırımlar${R.arsa?', arsa/gayrimenkul ('+tl(R.arsa)+') dahil':''}.</li>
+   <li>Emekliliğe kadar yıllık getiri %${num(e.getiri||0,1)}, emeklilikten sonra %${num(e.getiri2??3,1)} (dolar bazında).</li>
+   ${R.b?'':'<li>Plan\'da aylık birikim girilmediği için emekliliğe kadar birikim eklenmedi.</li>'}
+   <li>Kira ve BES maaşı gibi gelirler hesaba katılmadı.</li></ul></details>`;
   o.innerHTML=h}
 function renderEmek(){const c=$('#emekCard');if(!c)return;const a=ayar(),e={giderUsd:1500,getiri:0,getiri2:3,...(a.emek||{})};
   if(!c.dataset.on){c.dataset.on=1;
