@@ -20,12 +20,17 @@ const got={kaynak:0,varlik:0,puan:0,ayar:0};
 
 const val=v=>(v.adet!=null&&v.fiyat!=null)?v.adet*v.fiyat:(+v.deger||0);
 const items=k=>Object.values(S.varlik).filter(v=>!k||v.kaynak===k);
-const total=()=>items().reduce((a,v)=>a+val(v),0);
+const dahil=()=>!!(S.ayar&&S.ayar.kullanimDahil);
+const inv=v=>!v.kullanim;
+const hItems=k=>items(k).filter(v=>dahil()||inv(v));
+const invTotal=()=>items().filter(inv).reduce((a,v)=>a+val(v),0);
+const total=()=>hItems().reduce((a,v)=>a+val(v),0);
+const kulTotal=()=>items().filter(v=>!inv(v)).reduce((a,v)=>a+val(v),0);
 const srcs=()=>Object.values(S.kaynak).sort((a,b)=>(a.sira??99)-(b.sira??99)||a.ad.localeCompare(b.ad,'tr'));
 const srcColor=id=>{const i=srcs().findIndex(s=>s.id===id);return i<0?0:i%PAL.length};
 const ayar=()=>Object.assign({aylikGider:null,tamponHedefAy:6,aylikTasarruf:null,dagilim:[],kurallar:[],puanEsik:70},S.ayar||{});
 const tags=v=>(v.etiketler||[]).map(t=>t.toLocaleLowerCase('tr'));
-const hisseTop=()=>items().filter(v=>v.tur==='Hisse').reduce((a,v)=>a+val(v),0);
+const hisseTop=()=>items().filter(v=>inv(v)&&v.tur==='Hisse').reduce((a,v)=>a+val(v),0);
 
 function toast(msg,act,fn){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=msg;t.append(s);if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,act?8000:4000)}
 function info(title,html){$('#infoT').textContent=title;$('#infoB').innerHTML=html;$('#dInfo').showModal()}
@@ -38,14 +43,14 @@ async function del(path){const [k,id]=path.split('/');apply(k,id,null);save();re
 
 /* ---------- Hero ---------- */
 function renderHero(){
-  const T=total();$('#total').textContent=tl(T);
+  const T=total();$('#total').textContent=tl(T);$('#hLbl').textContent=dahil()?'Toplam servet':'Yatırım varlıkları';$('#kulDahil').checked=dahil();const KT=kulTotal();$('#kulRow').hidden=!KT;
   const ks=srcs();
   const st=items().map(v=>v.guncel).filter(Boolean).sort().pop();
   $('#stamp').textContent=st?'Son güncelleme '+st.split('-').reverse().join('.'):'';
-  $('#totalSub').textContent=ks.length?ks.length+' kaynak, '+items().length+' kalem':'Henüz kaynak yok';
+  $('#totalSub').textContent=ks.length?ks.length+' kaynak, '+items().length+' kalem'+(KT&&!dahil()?' · ev ve araba hariç ('+tl(KT)+')':''):'Henüz kaynak yok';
   let parts;
-  if(!byT)parts=ks.map(s=>({ad:s.ad,v:items(s.id).reduce((a,x)=>a+val(x),0),c:PAL[srcColor(s.id)]}));
-  else{const m={};items().forEach(v=>m[v.tur||'Diğer']=(m[v.tur||'Diğer']||0)+val(v));parts=Object.entries(m).map(([ad,v],i)=>({ad,v,c:PAL[i%PAL.length]}))}
+  if(!byT)parts=ks.map(s=>({ad:s.ad,v:hItems(s.id).reduce((a,x)=>a+val(x),0),c:PAL[srcColor(s.id)]}));
+  else{const m={};hItems().forEach(v=>m[v.tur||'Diğer']=(m[v.tur||'Diğer']||0)+val(v));parts=Object.entries(m).map(([ad,v],i)=>({ad,v,c:PAL[i%PAL.length]}))}
   parts=parts.filter(p=>p.v>0).sort((a,b)=>b.v-a.v);
   $('#bar').innerHTML=T>0?parts.map(p=>{const w=p.v/T*100;return `<div style="width:${w}%;background:${p.c}" title="${esc(p.ad)} ${pct(w)}">${w>=12?esc(p.ad)+' '+pct(w):''}</div>`}).join(''):'';
   $('#bar').setAttribute('aria-label','Dağılım: '+parts.map(p=>p.ad+' '+pct(p.v/T*100)).join(', '));
@@ -54,8 +59,8 @@ function renderHero(){
 /* ---------- Özet ---------- */
 function renderOzet(){
   const T=total(),ks=srcs();
-  $('#srcList').innerHTML=ks.length?ks.map(s=>{const v=items(s.id).reduce((a,x)=>a+val(x),0),w=T?v/T*100:0,n=items(s.id).length,c=PALC[srcColor(s.id)];
-    return `<a class="src" href="#k-${esc(s.id)}"><span class="dot" style="background:${c}"></span><span><strong>${esc(s.ad)}</strong><br><span class="muted">${n?n+' kalem':'Boş, değer ekle'}${s.not?' · '+esc(s.not):''}</span></span><span class="v">${tl(v)}<br><span class="muted">${pct(w)}</span></span><span class="pb"><i style="width:${w}%;background:${c}"></i></span></a>`}).join('')
+  $('#srcList').innerHTML=ks.length?ks.map(s=>{const all=items(s.id),hv=hItems(s.id).reduce((a,x)=>a+val(x),0),v=all.reduce((a,x)=>a+val(x),0),w=T?hv/T*100:0,n=all.length,c=PALC[srcColor(s.id)],onlyK=n&&all.every(x=>!inv(x));
+    return `<a class="src" href="#k-${esc(s.id)}"><span class="dot" style="background:${c}"></span><span><strong>${esc(s.ad)}</strong><br><span class="muted">${n?n+' kalem':'Boş, değer ekle'}${onlyK?' · kullanım':''}${s.not?' · '+esc(s.not):''}</span></span><span class="v">${tl(v)}<br><span class="muted">${onlyK&&!dahil()?'toplama girmez':pct(w)}</span></span><span class="pb"><i style="width:${w}%;background:${c}"></i></span></a>`}).join('')
     :`<div class="empty">Henüz kaynak yok. Midas, BES, banka hesabı, fiziki altın, arsa veya araba gibi her varlık yerini bir kaynak olarak ekle.</div>`;
   const a=ayar(),tv=items().filter(v=>v.tampon).reduce((s,v)=>s+val(v),0);
   if(a.aylikGider){const ay=tv/a.aylikGider,need=Math.max(0,a.tamponHedefAy*a.aylikGider-tv);
@@ -66,26 +71,26 @@ function renderOzet(){
 /* ---------- Kaynak ---------- */
 function renderKaynak(){
   const s=S.kaynak[curK];if(!s){$('#kName').textContent='Kaynak bulunamadı';$('#itemTable').innerHTML='';return}
-  const list=items(curK).sort((a,b)=>val(b)-val(a)),kt=list.reduce((a,v)=>a+val(v),0),T=total();
-  $('#kName').textContent=s.ad;$('#kSub').textContent=(s.not?s.not+' · ':'')+'Toplamın '+pct(T?kt/T*100:0)+'\'i';$('#kTotal').textContent=tl(kt);
+  const list=items(curK).sort((a,b)=>val(b)-val(a)),kt=list.reduce((a,v)=>a+val(v),0),T=total(),hk=hItems(curK).reduce((a,v)=>a+val(v),0);
+  $('#kName').textContent=s.ad;$('#kSub').textContent=(s.not?s.not+' · ':'')+(hk?'Toplamın '+pct(T?hk/T*100:0)+'\'i':'Kullanım varlığı, toplama girmiyor');$('#kTotal').textContent=tl(kt);
   if(!list.length){$('#itemTable').innerHTML=`<tbody><tr><td class="muted" style="padding:20px 0">Bu kaynakta henüz kalem yok. "Varlık ekle" ile değerini gir, ya da ekran görüntüsü yükle.</td></tr></tbody>`;return}
   $('#itemTable').innerHTML=`<thead><tr><th>Varlık</th><th class="n">Değer</th><th class="n">Pay</th><th class="n">Kâr/zarar</th></tr></thead><tbody>`+list.map(v=>{const d=val(v),kz=v.maliyet!=null?d-v.maliyet:null,kp=kz!=null&&v.maliyet?kz/v.maliyet*100:null,p=S.puan[(v.kod||'').toUpperCase()];
     const back=kz!=null&&kz<0?` · başabaş için %${num(-kz/d*100)}`:'';
-    return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')}${v.adet!=null&&v.fiyat!=null?' · '+num(v.adet,4)+' × '+num(v.fiyat,4):''}${p?' · puan '+p.puan:''}${v.tampon?' · tampon':''}${(v.etiketler||[]).length?' · '+esc(v.etiketler.join(', ')):''}</span></td><td class="n">${tl(d)}</td><td class="n">${pct(kt?d/kt*100:0)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'<span class="muted">maliyet yok</span>':(kz>=0?'+':'')+tl(kz)+'<br><span class="muted">'+(kp!=null?(kp>=0?'+':'')+pct(kp):'')+back+'</span>'}</td></tr>`}).join('')+'</tbody>';
+    return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')}${v.adet!=null&&v.fiyat!=null?' · '+num(v.adet,4)+' × '+num(v.fiyat,4):''}${p?' · puan '+p.puan:''}${v.tampon?' · tampon':''}${v.kullanim?' · kullanım':''}${(v.etiketler||[]).length?' · '+esc(v.etiketler.join(', ')):''}</span></td><td class="n">${tl(d)}</td><td class="n">${pct(kt?d/kt*100:0)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'<span class="muted">maliyet yok</span>':(kz>=0?'+':'')+tl(kz)+'<br><span class="muted">'+(kp!=null?(kp>=0?'+':'')+pct(kp):'')+back+'</span>'}</td></tr>`}).join('')+'</tbody>';
 }
 $('#itemTable').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)openItem(tr.dataset.id)});
 
 function openItem(id){
   editId=id;const v=id?S.varlik[id]:{tur:'Hisse'};
   $('#dItemT').textContent=id?'Varlığı düzenle':'Varlık ekle';
-  $('#iAd').value=v.ad||'';$('#iTur').value=v.tur||'Diğer';$('#iKod').value=v.kod||'';$('#iAdet').value=show(v.adet);$('#iFiyat').value=show(v.fiyat);$('#iDeger').value=v.adet!=null&&v.fiyat!=null?'':show(v.deger);$('#iMal').value=show(v.maliyet);$('#iEt').value=(v.etiketler||[]).join(', ');$('#iTampon').checked=!!v.tampon;$('#iNot').value=v.not||'';
+  $('#iAd').value=v.ad||'';$('#iTur').value=v.tur||'Diğer';$('#iKod').value=v.kod||'';$('#iAdet').value=show(v.adet);$('#iFiyat').value=show(v.fiyat);$('#iDeger').value=v.adet!=null&&v.fiyat!=null?'':show(v.deger);$('#iMal').value=show(v.maliyet);$('#iEt').value=(v.etiketler||[]).join(', ');$('#iTampon').checked=!!v.tampon;$('#iKul').checked=!!v.kullanim;$('#iNot').value=v.not||'';
   $('#iDel').hidden=!id;$('#iDel').textContent='Sil';$('#dItem').showModal();
 }
 $('#addItem').onclick=()=>openItem(null);
 $('#iCancel').onclick=()=>$('#dItem').close();
 $('#fItem').addEventListener('submit',async e=>{e.preventDefault();
   const old=editId?S.varlik[editId]:{};const id=editId||uid();
-  const o={id,kaynak:old.kaynak||curK,ad:$('#iAd').value.trim(),tur:$('#iTur').value,kod:$('#iKod').value.trim().toUpperCase()||null,adet:parse($('#iAdet').value),fiyat:parse($('#iFiyat').value),deger:parse($('#iDeger').value),maliyet:parse($('#iMal').value),etiketler:$('#iEt').value.split(',').map(s=>s.trim()).filter(Boolean),tampon:$('#iTampon').checked,not:$('#iNot').value.trim()||null,guncel:today(),fiyatKaynak:old.fiyatKaynak||null};
+  const o={id,kaynak:old.kaynak||curK,ad:$('#iAd').value.trim(),tur:$('#iTur').value,kod:$('#iKod').value.trim().toUpperCase()||null,adet:parse($('#iAdet').value),fiyat:parse($('#iFiyat').value),deger:parse($('#iDeger').value),maliyet:parse($('#iMal').value),etiketler:$('#iEt').value.split(',').map(s=>s.trim()).filter(Boolean),tampon:$('#iTampon').checked,kullanim:$('#iKul').checked,not:$('#iNot').value.trim()||null,guncel:today(),fiyatKaynak:old.fiyatKaynak||null};
   if(o.adet!=null&&o.fiyat!=null)o.deger=o.adet*o.fiyat;
   if(o.deger==null){toast('Değer gir, ya da adet ve birim fiyatı birlikte gir');return}
   if(await put('varlik/'+id,o))$('#dItem').close();
@@ -198,6 +203,7 @@ function render(){renderHero();renderAlerts();
 }
 function go(){route=location.hash.slice(1)||'ozet';render();}
 addEventListener('hashchange',()=>{go();scrollTo(0,0)});
+$('#kulDahil').onchange=e=>saveAyar({kullanimDahil:e.target.checked});
 $('#byK').onclick=()=>{byT=false;$('#byK').setAttribute('aria-pressed','true');$('#byT').setAttribute('aria-pressed','false');renderHero()};
 $('#byT').onclick=()=>{byT=true;$('#byT').setAttribute('aria-pressed','true');$('#byK').setAttribute('aria-pressed','false');renderHero()};
 

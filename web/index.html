@@ -46,6 +46,7 @@ table{width:100%;border-collapse:collapse}th{text-align:start;font-size:13px;col
 <style>
 #hero{background:var(--em);color:#fff;padding-top:max(20px,env(safe-area-inset-top,0px))}
 #hero .muted{color:#e2fff2}
+#kulRow[hidden]{display:none!important}
 #total{font-size:clamp(40px,11vw,60px);letter-spacing:-.02em;margin:6px 0 2px}
 #bar{display:flex;height:64px;border-radius:14px;overflow:hidden;margin:18px 0 10px;background:#ffffff33}
 #bar div{display:flex;align-items:flex-end;padding:6px;font-size:13px;font-weight:700;color:#0a0a0a;white-space:nowrap;overflow:hidden;border-inline-end:2px solid var(--em)}
@@ -55,11 +56,12 @@ table{width:100%;border-collapse:collapse}th{text-align:start;font-size:13px;col
 #heroBtns button{background:#04140d;color:#fff}
 </style>
 <header id="hero" class="band"><div class="wrap">
-  <div class="row" style="justify-content:space-between"><span class="muted">Toplam varlık</span><span class="muted" id="stamp"></span></div>
+  <div class="row" style="justify-content:space-between"><span class="muted" id="hLbl">Yatırım varlıkları</span><span class="muted" id="stamp"></span></div>
   <h1 id="total">–</h1>
   <div class="muted" id="totalSub">Yükleniyor…</div>
   <div id="bar" role="img" aria-label="Varlık dağılımı"></div>
   <div class="row" style="justify-content:space-between">
+    <label id="kulRow" hidden style="display:flex;gap:8px;align-items:center;min-height:44px;font-weight:700;margin-bottom:6px"><input type="checkbox" id="kulDahil" style="width:22px;height:22px;accent-color:#04140d"> Ev ve araba dahil</label>
     <div class="seg" role="group" aria-label="Dağılım görünümü"><button id="byK" aria-pressed="true">Kaynağa göre</button><button id="byT" aria-pressed="false">Türe göre</button></div>
     
   </div>
@@ -163,6 +165,7 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <div class="g2"><label>Değer (TL)<input id="iDeger" inputmode="decimal" placeholder="Adet ve fiyat yoksa"></label><label>Toplam maliyet (TL)<input id="iMal" inputmode="decimal"></label></div>
  <label>Etiketler (virgülle)<input id="iEt" placeholder="Koç, Finans"></label>
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="iTampon" style="min-height:auto;width:22px;height:22px"> Acil durum tamponu</label>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="iKul" style="min-height:auto;width:22px;height:22px"> Kullanım varlığı (oturduğum ev, araba): yatırım hesaplarına girmez</label>
  <label>Not<input id="iNot"></label>
  <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="iDel" style="color:var(--red)">Sil</button><div class="row"><button type="button" class="sec" id="iCancel">Vazgeç</button><button id="iSave">Kaydet</button></div></div>
 </form></dialog>
