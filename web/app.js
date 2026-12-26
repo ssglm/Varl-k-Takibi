@@ -482,17 +482,24 @@ const kartTip=v=>v.kart?.tip||(v.tur==='Araç'?'arac':/arsa|tarla|bağ|bahçe/i.
 const giderOf=id=>Object.values(S.gider).filter(g=>g.varlik===id).sort((a,b)=>b.tarih.localeCompare(a.tarih)||String(b.id).localeCompare(String(a.id)));
 const trTarih=t=>t?t.split('-').reverse().join('.'):'';
 const gunFark=t=>Math.round((new Date(t+'T12:00')-new Date(today()+'T12:00'))/864e5);
-function sonBakim(id){return giderOf(id).find(g=>g.sonrakiKm||g.sonrakiTarih)}
-function uyarilar(){const out=[],ay=+today().slice(5,7),yil=today().slice(0,4);
+function sonBakim(id){const g=giderOf(id).find(x=>x.tur==='bakim')||giderOf(id).find(x=>x.sonrakiKm||x.sonrakiTarih);return g&&(g.sonrakiKm||g.sonrakiTarih)?g:null}
+const ALAN_TUR={muayene:'muayene',sigorta:'sigorta',kasko:'sigorta',dask:'sigorta',konut:'sigorta'};
+const ONCE=7; // gün: uyarı bitişten 7 gün önce başlar
+const gunEkle=(t,n)=>{const d=new Date(t+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+function odendiMi(id,alan,bitis){return giderOf(id).some(g=>(g.alan===alan||(!g.alan&&g.tur===ALAN_TUR[alan]))&&g.tarih>=gunEkle(bitis,-60))}
+function sonGunler(){const y=+today().slice(0,4),L=[];for(const yy of [y-1,y,y+1]){L.push({tip:'arac',ad:'MTV 1. taksit',t:yy+'-01-31'},{tip:'arac',ad:'MTV 2. taksit',t:yy+'-07-31'},{tip:'tasinmaz',ad:'Emlak vergisi 1. taksit',t:yy+'-05-31'},{tip:'tasinmaz',ad:'Emlak vergisi 2. taksit',t:yy+'-11-30'})}return L}
+function uyarilar(){const out=[];
+  const yaz=(L,ne,t,g,ode)=>out.push(`${L}: ${ne} ${g<0?trTarih(t)+' tarihinde geçti':g===0?'bugün':g===1?'yarın ('+trTarih(t)+')':g+' gün sonra ('+trTarih(t)+')'}. ${ode}`);
   for(const v of Object.values(S.varlik)){const k=v.kart;if(!k)continue;const L=`<a href="#i-${esc(v.id)}">${esc(v.ad)}</a>`,tip=k.tip;
-    for(const [a,l,t] of (KART[tip]?.alan||[]))if(t==='d'&&a!=='alis'&&k[a]){const g=gunFark(k[a]);if(g<=30)out.push(`${L}: ${l.replace(' bitiş','').toLowerCase()} ${g<0?trTarih(k[a])+' tarihinde bitti':g===0?'bugün bitiyor':g+' gün sonra bitiyor ('+trTarih(k[a])+')'}.`)}
+    const odeL=(tur,alan)=>`<a href="#i-${esc(v.id)}" data-ode="${esc(v.id)}|${tur}|${alan||''}">Ödedim</a>`;
+    for(const [a,l,t] of (KART[tip]?.alan||[]))if(t==='d'&&a!=='alis'&&k[a]){const g=gunFark(k[a]);if(g<=ONCE&&!odendiMi(v.id,a,k[a]))yaz(L,l.replace(' bitiş','').toLowerCase()+' bitişi',k[a],g,odeL(ALAN_TUR[a]||'diger',a))}
     const b=sonBakim(v.id);
-    if(b){if(b.sonrakiTarih){const g=gunFark(b.sonrakiTarih);if(g<=30)out.push(`${L}: bakım tarihi ${g<0?'geçti ('+trTarih(b.sonrakiTarih)+')':g+' gün sonra ('+trTarih(b.sonrakiTarih)+')'}.`)}
-      if(b.sonrakiKm&&k.km){const kal=b.sonrakiKm-k.km;if(kal<=1000)out.push(`${L}: ${kal<0?'bakım km\'si '+num(-kal,0)+' km geçti':'bakıma '+num(kal,0)+' km kaldı'} (${num(b.sonrakiKm,0)} km).`)}}
-    const odendi=(a1,a2)=>giderOf(v.id).some(g=>g.tur==='vergi'&&g.tarih.slice(0,4)===yil&&+g.tarih.slice(5,7)>=a1&&+g.tarih.slice(5,7)<=a2);
-    if(tip==='arac'&&(ay===1||ay===7)&&!odendi(ay,ay))out.push(`${L}: MTV ${ay===1?'1':'2'}. taksidi için son gün 31 ${ay===1?'Ocak':'Temmuz'}.`);
-    if((tip==='ev'||tip==='arsa')&&(ay===5||ay===11)&&!odendi(ay-1,ay))out.push(`${L}: emlak vergisi ${ay===5?'1. taksidi için son gün 31 Mayıs':'2. taksidi için son gün 30 Kasım'}.`)}
+    if(b){if(b.sonrakiTarih){const g=gunFark(b.sonrakiTarih);if(g<=ONCE)yaz(L,'bakım tarihi',b.sonrakiTarih,g,odeL('bakim',''))}
+      if(b.sonrakiKm&&k.km){const kal=b.sonrakiKm-k.km;if(kal<=1000)out.push(`${L}: ${kal<0?'bakım km\'si '+num(-kal,0)+' km geçti':'bakıma '+num(kal,0)+' km kaldı'} (${num(b.sonrakiKm,0)} km). ${odeL('bakim','')}`)}}
+    for(const s_ of sonGunler()){if(s_.tip==='arac'?tip!=='arac':tip==='arac')continue;const g=gunFark(s_.t);if(g>ONCE||g<-30)continue;
+      const od=giderOf(v.id).some(x=>x.tur==='vergi'&&x.tarih>=gunEkle(s_.t,-75)&&x.tarih<=gunEkle(s_.t,30));if(!od)yaz(L,s_.ad+' son günü',s_.t,g,odeL('vergi',''))}}
   return out}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ode]');if(!a)return;e.preventDefault();const [id,tur,alan]=a.dataset.ode.split('|');location.hash='i-'+id;setTimeout(()=>openGider(null,{tur,alan}),200)});
 function renderKart(){const v=S.varlik[curI],kb=$('#kartBox'),gb=$('#giderBox');if(!v){kb.innerHTML='';gb.innerHTML='';return}
   const on=kartli(v),tx=txOf(curI).length>0;
   $('#txWrap').hidden=on&&!tx;$('#txAltLink').hidden=!(on&&!tx);$('#addTx').textContent=on&&!tx?'Gider ekle':'İşlem ekle';
@@ -520,15 +527,21 @@ $('#fKart').addEventListener('submit',e=>{e.preventDefault();const tip=$('#kTip'
   put('varlik/'+curI,{...S.varlik[curI],kart:k});$('#dKart').close();toast('Bilgi kartı kaydedildi')});
 $('#kDel').onclick=()=>{const b=$('#kDel');if(b.textContent==='Kartı sil'){b.textContent='Emin misin?';return}const v={...S.varlik[curI]};delete v.kart;put('varlik/'+curI,v);$('#dKart').close()};
 let editG=null;
-function gAlanlar(){const arac=kartTip(S.varlik[curI])==='arac',t=$('#gTur').value;document.querySelectorAll('#dGider .sadeceArac').forEach(e=>e.hidden=!arac);document.querySelectorAll('#dGider .bakimAlan').forEach(e=>e.hidden=!['bakim','onarim','lastik'].includes(t))}
-function openGider(id){editG=id;const g=id?S.gider[id]:{tarih:today(),tur:'bakim'};$('#gT').textContent=id?'Gideri düzenle':'Gider ekle';
+function gAlanlar(){const v=S.varlik[curI],arac=kartTip(v)==='arac',t=$('#gTur').value,k=v.kart||{};
+  const sec=t==='muayene'?[['muayene','Muayene']]:t==='sigorta'?(kartTip(v)==='arac'?[['sigorta','Trafik sigortası'],['kasko','Kasko']]:kartTip(v)==='ev'?[['dask','DASK'],['konut','Konut sigortası']]:[]):[];
+  const onceki=$('#gAlan').value;$('#gAlan').innerHTML=sec.map(([a,l])=>`<option value="${a}">${l}</option>`).join('');if(sec.some(x=>x[0]===onceki))$('#gAlan').value=onceki;
+  document.querySelectorAll('#dGider .yenileAlan').forEach(e=>e.hidden=!sec.length||!v.kart);yeniOner();document.querySelectorAll('#dGider .sadeceArac').forEach(e=>e.hidden=!arac);document.querySelectorAll('#dGider .bakimAlan').forEach(e=>e.hidden=!['bakim','onarim','lastik'].includes(t))}
+function yeniOner(){const v=S.varlik[curI],a=$('#gAlan').value,k=v?.kart||{};if(!a||$('#gYeni').dataset.el==='1')return;const eski=k[a];if(!eski){$('#gYeni').value='';return}const d=new Date(eski+'T12:00');d.setFullYear(d.getFullYear()+(a==='muayene'?2:1));$('#gYeni').value=d.toISOString().slice(0,10)}
+$('#gAlan').onchange=()=>{$('#gYeni').dataset.el='';yeniOner()};$('#gYeni').oninput=()=>$('#gYeni').dataset.el='1';
+function openGider(id,on){editG=id;const g=id?S.gider[id]:{tarih:today(),tur:on?.tur||'bakim',alan:on?.alan||null};$('#gYeni').dataset.el=id?'1':'';$('#gYeni').value=id?(g.yeniBitis||''):'';$('#gT').textContent=id?'Gideri düzenle':'Gider ekle';
   $('#gTarih').value=g.tarih;$('#gTur').value=g.tur;$('#gTutar').value=show(g.tutar);$('#gKm').value=show(g.km);$('#gServis').value=g.servis||'';$('#gParca').value=g.parcalar||'';$('#gSKm').value=show(g.sonrakiKm);$('#gSTarih').value=g.sonrakiTarih||'';$('#gNot').value=g.not||'';
-  $('#gDel').hidden=!id;$('#gDel').textContent='Sil';gAlanlar();$('#dGider').showModal()}
+  $('#gDel').hidden=!id;$('#gDel').textContent='Sil';$('#gAlan').innerHTML='';gAlanlar();if(g.alan&&[...$('#gAlan').options].some(o=>o.value===g.alan)){$('#gAlan').value=g.alan;if(!id)yeniOner()}$('#dGider').showModal()}
 $('#gTur').onchange=gAlanlar;$('#gCancel').onclick=()=>$('#dGider').close();
 $('#fGider').addEventListener('submit',e=>{e.preventDefault();const id=editG||uid(),bk=['bakim','onarim','lastik'].includes($('#gTur').value);
-  const g={id,varlik:curI,tarih:$('#gTarih').value,tur:$('#gTur').value,tutar:parse($('#gTutar').value),km:parse($('#gKm').value),servis:$('#gServis').value.trim()||null,parcalar:bk?$('#gParca').value.trim()||null:null,sonrakiKm:bk?parse($('#gSKm').value):null,sonrakiTarih:bk?$('#gSTarih').value||null:null,not:$('#gNot').value.trim()||null};
+  const g={id,varlik:curI,tarih:$('#gTarih').value,tur:$('#gTur').value,tutar:parse($('#gTutar').value),km:parse($('#gKm').value),servis:$('#gServis').value.trim()||null,parcalar:bk?$('#gParca').value.trim()||null:null,sonrakiKm:bk?parse($('#gSKm').value):null,sonrakiTarih:bk?$('#gSTarih').value||null:null,not:$('#gNot').value.trim()||null,alan:!$('.yenileAlan').hidden&&$('#gAlan').value||null,yeniBitis:!$('.yenileAlan').hidden&&$('#gYeni').value||null};
   if(g.tutar==null){toast('Tutarı gir');return}
-  apply('gider',id,g);const v=S.varlik[curI];if(g.km&&v.kart&&!(v.kart.km>=g.km))apply('varlik',curI,{...v,kart:{...v.kart,km:g.km}});
+  apply('gider',id,g);let v=S.varlik[curI];if(g.km&&v.kart&&!(v.kart.km>=g.km)){apply('varlik',curI,{...v,kart:{...v.kart,km:g.km}});v=S.varlik[curI]}
+  if(g.alan&&g.yeniBitis&&v.kart)apply('varlik',curI,{...v,kart:{...v.kart,[g.alan]:g.yeniBitis}});
   save();render();$('#dGider').close();toast('Gider kaydedildi')});
 $('#gDel').onclick=()=>{const b=$('#gDel');if(b.textContent==='Sil'){b.textContent='Emin misin?';return}const old=S.gider[editG];apply('gider',editG,null);save();render();$('#dGider').close();toast('Gider silindi','Geri al',()=>{apply('gider',old.id,old);save();render()})};
 
