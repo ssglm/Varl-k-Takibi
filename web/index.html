@@ -141,6 +141,7 @@ body.suruk{overflow:hidden;-webkit-user-select:none;user-select:none}
   <div class="hd"><div><h2>Puan listesi</h2><div class="muted">100 üzerinden: kârlılık 30, büyüme 25, borç ve sermaye 25, değerleme 20</div></div><div class="row"><button class="sec" id="addScore">Hisse ekle</button></div></div>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><strong>Otomatik puanlar</strong><br><span class="muted" id="otoBilgi">Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.</span></div><button id="puanGun">Puanları güncelle</button></div></div>
   <div class="card"><div class="muted">Hisselerinin ağırlıklı ortalaması</div><div class="big" id="pfScore">–</div></div>
+  <div class="row" style="gap:8px;margin:10px 0" id="puanSirala"><button class="sec" data-ps="puan">Puana göre</button><button class="sec" data-ps="etiket">Ne yapmalıya göre</button></div>
   <div id="scoreList"></div>
   <p class="muted">Puan geçmiş bilançoyu ölçer, fiyatın yükseleceğini söylemez. 5 puandan küçük farkları eşit say. Yatırım tavsiyesi değildir.</p>
  </div></section>
@@ -272,6 +273,7 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <div class="g2"><label>Puan (0–100)<input id="pcPuan" inputmode="numeric" required></label><label>Bilanço dönemi<input id="pcDonem" placeholder="2026/12"></label></div>
  <label>Ölçek<select id="pcOlcek"><option value="hisse">Hisse</option><option value="altin">Altın (ayrı ölçek)</option></select></label>
  <label>Not<input id="pcNot"></label>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pcKilit" style="min-height:auto;width:22px;height:22px"> Kilitle: otomatik güncelleme bu puanı değiştirmesin</label>
  <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="pcDel" style="color:var(--red)">Listeden çıkar</button><div class="row"><button type="button" class="sec" id="pcCancel">Vazgeç</button><button>Kaydet</button></div></div>
 </form></dialog>
 

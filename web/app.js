@@ -181,25 +181,38 @@ $('#sDel').onclick=async()=>{const b=$('#sDel'),n=items(editSrc).length;if(b.tex
 
 /* ---------- Puanlar ---------- */
 function pfScore(){let w=0,s=0;items().filter(v=>v.tur==='Hisse').forEach(v=>{const p=S.puan[(v.kod||'').toUpperCase()];if(p&&p.olcek!=='altin'){w+=val(v);s+=val(v)*p.puan}});return w?s/w:null}
-function renderPuan(){{const o=Object.values(S.puan).find(p=>p.oto);$('#otoBilgi').textContent=o?'Son hesaplama '+o.tarih.split('-').reverse().join('.')+'. Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.':'Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.'}
+function renderPuan(){document.querySelectorAll('#puanSirala [data-ps]').forEach(b=>{const on=b.dataset.ps===puanSira;b.style.background=on?'var(--ink)':'';b.style.color=on?'var(--bg)':''});{const o=Object.values(S.puan).find(p=>p.oto);$('#otoBilgi').textContent=o?'Son hesaplama '+o.tarih.split('-').reverse().join('.')+'. Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.':'Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.'}
   const ps=Object.values(S.puan),hs=hisseTop(),ps1=pfScore();
   $('#pfScore').textContent=ps1==null?'–':num(ps1,0)+' / 100';
   const own=k=>items().filter(v=>(v.kod||'').toUpperCase()===k).reduce((a,v)=>a+val(v),0);
-  const row=p=>{const o=own(p.kod),ch=p.onceki!=null?p.puan-p.onceki:null,d=p.detay||{};
+  const lim=(ayar().kurallar.find(r=>r.tip==='tek')||{}).limit??20;
+  const etiket=p=>{if(p.olcek==='altin')return null;const w=hs?own(p.kod)/hs*100:0,ok=w>0;
+    if(ok&&w>lim)return {ad:'Ağırlık fazla',r:'var(--red)',s:1,a:`Portföydeki payı %${num(w,1)}, sınır %${num(lim)}.`};
+    if(ok&&p.puan<50)return {ad:'Gözden geçir',r:'var(--red)',s:2,a:`Puanı 50'nin altında, payı %${num(w,1)}.`};
+    if(ok&&p.puan<60&&w>=10)return {ad:'Ağırlık fazla',r:'var(--red)',s:1,a:`Puanı ${p.puan} ama payı %${num(w,1)}.`};
+    if(ok&&p.puan>=70&&w<5)return {ad:'Takviye adayı',r:'var(--em)',s:3,a:`Puanı yüksek, payı sadece %${num(w,1)}.`};
+    if(!ok&&p.puan>=70)return {ad:'Güçlü, portföyde yok',r:'var(--em)',s:4,a:''};
+    if(ok)return {ad:'Dengede',r:'var(--mut,#888)',s:5,a:''};return null};
+  const row=p=>{const o=own(p.kod),ch=p.onceki!=null?p.puan-p.onceki:null,d=p.detay||{},et=etiket(p);
     return `<div class="card"><div class="row" style="justify-content:space-between"><div><strong style="font-size:20px">${esc(p.kod)}</strong> <span class="muted">${esc(p.ad||'')}</span><br><span class="muted">${p.donem?'Bilanço '+esc(p.donem)+' · ':''}${p.tarih?esc(p.tarih.split('-').reverse().join('.')):''}${o?' · portföyde '+(hs&&p.olcek!=='altin'?pct(o/hs*100)+' (hisseler içinde)':tl(o)):''}</span></div><div style="text-align:end"><span class="big">${p.puan}</span>${ch?`<br><span class="${ch>0?'pos':'neg'}">${ch>0?'+':''}${ch} önceki ${p.onceki}</span>`:''}</div></div>
+    ${et?`<div style="margin-top:6px"><span style="display:inline-block;padding:2px 10px;border-radius:999px;border:2px solid ${et.r};color:${et.r};font-weight:700;font-size:14px">${et.ad}</span> <span class="muted" style="font-size:14px">${et.a}</span></div>`:''}
+    ${p.kilit?`<div class="muted" style="margin-top:6px;font-size:14px">🔒 Kilitli${p.otoPuan!=null?' · otomatik puan '+p.otoPuan+(p.otoDonem?' ('+esc(p.otoDonem)+')':''):''}</div>`:''}
+    ${(p.uyari||[]).length?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--pk);color:var(--pki);font-size:14px"><strong>Dikkat:</strong> ${p.uyari.map(esc).join(' · ')}</div>`:''}
     <div class="sbar"><i style="width:${p.puan}%;background:${p.puan>=70?'var(--em)':p.puan>=50?'#e0a800':'var(--red)'}"></i></div>
     ${d.karlilik!=null?`<div class="muted" style="margin-top:6px">${p.olcek==='altin'?`Prim ${d.karlilik}/40 · reel getiri ${d.buyume}/20 · maliyet ${d.borc}/20 · çeşitlendirme ${d.degerleme}/20`:`Kârlılık ${d.karlilik}/30 · büyüme ${d.buyume}/25 · borç ${d.borc}/25 · değerleme ${d.degerleme}/20`}</div>`:''}
     ${p.not?`<div style="margin-top:6px">${p.oto?'<span class="muted">Otomatik: </span>':''}${esc(p.not)}</div>`:''}
     ${p.yorum?`<div class="muted" style="margin-top:6px;font-size:14px">Claude'un notu${p.yorumTarih?' ('+esc(p.yorumTarih.split('-').reverse().join('.'))+')':''}: ${esc(p.yorum)}</div>`:''}
     ${(p.kaynaklar||[]).filter(u=>/^https:\/\//.test(u)).slice(0,3).map((u,i)=>`<a class="muted" href="${esc(u)}" target="_blank" rel="noopener">kaynak ${i+1}</a>`).join(' · ')}
     <div class="row" style="margin-top:6px"><button class="ghost" data-r="${esc(p.kod)}">Düzenle</button></div></div>`};
-  const hl=ps.filter(p=>p.olcek!=='altin').sort((a,b)=>b.puan-a.puan),al=ps.filter(p=>p.olcek==='altin');
+  const hl=ps.filter(p=>p.olcek!=='altin').sort((a,b)=>puanSira==='etiket'?((etiket(a)?.s??9)-(etiket(b)?.s??9))||b.puan-a.puan:b.puan-a.puan),al=ps.filter(p=>p.olcek==='altin');
   $('#scoreList').innerHTML=(hl.length?hl.map(row).join(''):'<div class="empty">Puan listesi boş.</div>')+(al.length?`<h3 style="font-size:22px;margin-top:22px">Altın (ayrı ölçek)</h3><p class="muted">Bilançosu olmadığı için hisselerle birebir kıyaslanmaz.</p>`+al.map(row).join(''):'');
 }
+let puanSira='puan';
+$('#puanSirala').addEventListener('click',e=>{const b=e.target.closest('[data-ps]');if(!b)return;puanSira=b.dataset.ps;renderPuan()});
 $('#scoreList').addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r)openScore(r.dataset.r)});
 let editScore=null;
 function openScore(kod){editScore=kod;const p=kod?S.puan[kod]:{olcek:'hisse'};$('#dScoreT').textContent=kod?'Puanı düzenle':'Hisse ekle';
-  $('#pcKod').value=p.kod||'';$('#pcKod').disabled=!!kod;$('#pcAd').value=p.ad||'';$('#pcPuan').value=p.puan??'';$('#pcDonem').value=p.donem||'';$('#pcOlcek').value=p.olcek||'hisse';$('#pcNot').value=p.not||'';
+  $('#pcKod').value=p.kod||'';$('#pcKod').disabled=!!kod;$('#pcAd').value=p.ad||'';$('#pcPuan').value=p.puan??'';$('#pcDonem').value=p.donem||'';$('#pcOlcek').value=p.olcek||'hisse';$('#pcNot').value=p.not||'';$('#pcKilit').checked=!!p.kilit;
   $('#pcDel').hidden=!kod;$('#pcDel').textContent='Listeden çıkar';$('#dScore').showModal()}
 $('#addScore').onclick=()=>openScore(null);
 $('#puanGun').onclick=async()=>{const b=$('#puanGun');b.disabled=true;b.textContent='Yükleniyor…';
@@ -207,7 +220,8 @@ $('#puanGun').onclick=async()=>{const b=$('#puanGun');b.disabled=true;b.textCont
     const hedef=new Set(Object.values(S.puan).filter(p=>p.olcek!=='altin').map(p=>p.kod));
     items().filter(v=>v.tur==='Hisse'&&v.kod&&P[v.kod.toUpperCase()]).forEach(v=>hedef.add(v.kod.toUpperCase()));
     for(const kod of hedef){const q=P[kod];if(!q)continue;const old=S.puan[kod]||{};if(!old.kod)yeni++;
-      const o={...old,kod,olcek:'hisse',puan:q.p,donem:q.donem,detay:q.d,not:q.not,oto:true,tarih:J.guncel};
+      if(old.kilit){apply('puan',kod,{...old,otoPuan:q.p,otoDonem:q.donem,otoNot:q.not,uyari:q.uyari||[],otoTarih:J.guncel});n++;continue}
+      const o={...old,kod,olcek:'hisse',puan:q.p,donem:q.donem,detay:q.d,not:q.not,uyari:q.uyari||[],oto:true,tarih:J.guncel};
       if(!old.oto&&old.not){o.yorum=old.not;o.yorumTarih=old.tarih||null}
       if(old.puan!=null&&old.puan!==q.p){o.onceki=old.puan;o.oncekiDonem=old.donem??null}
       apply('puan',kod,o);n++}
@@ -216,7 +230,7 @@ $('#puanGun').onclick=async()=>{const b=$('#puanGun');b.disabled=true;b.textCont
   b.disabled=false;b.textContent='Puanları güncelle'};$('#pcCancel').onclick=()=>$('#dScore').close();
 $('#fScore').addEventListener('submit',async e=>{e.preventDefault();const kod=(editScore||$('#pcKod').value.trim().toUpperCase()),n=Math.round(parse($('#pcPuan').value));
   if(!/^[A-Z0-9.]{2,12}$/.test(kod)){toast('Geçerli bir kod gir');return}if(!(n>=0&&n<=100)){toast('Puan 0 ile 100 arasında olmalı');return}
-  const old=S.puan[kod]||{};const o={...old,kod,ad:$('#pcAd').value.trim()||null,puan:n,olcek:$('#pcOlcek').value,donem:$('#pcDonem').value.trim()||null,not:$('#pcNot').value.trim()||null,tarih:today()};
+  const old=S.puan[kod]||{};const o={...old,kod,ad:$('#pcAd').value.trim()||null,puan:n,olcek:$('#pcOlcek').value,donem:$('#pcDonem').value.trim()||null,not:$('#pcNot').value.trim()||null,tarih:today(),kilit:$('#pcKilit').checked};
   if(old.puan!=null&&old.puan!==n){o.onceki=old.puan;o.oncekiDonem=old.donem??null}
   if(await put('puan/'+kod,o))$('#dScore').close()});
 $('#pcDel').onclick=async()=>{const b=$('#pcDel');if(b.textContent!=='Emin misin?'){b.textContent='Emin misin?';return}const old=S.puan[editScore];await del('puan/'+editScore);$('#dScore').close();toast(old.kod+' çıkarıldı','Geri al',()=>put('puan/'+old.kod,old))};

@@ -123,6 +123,8 @@ def puanla(kod, enf):
     pddd = pd_ / oz if pd_ and oz and oz > 0 else None
     roe = ttm / oz if oz and oz > 0 else None
     notlar = []
+    uyari = []
+    kalite = None
     fin = kod in BANKA or kod in SIGORTA or kod in ARACI
     if fin:
         varlik = kalem(bl, ["Total Assets"])
@@ -165,11 +167,34 @@ def puanla(kod, enf):
             nb = None
             s_ = 0.0
         d_ = (ara(fk, 5, 25, 12, 0) if fk else 0) + (ara(pddd, 0.8, 4, 8, 0) if pddd else 0)
+        # kâr kalitesi: faaliyetlerden nakit akışı / net kâr (son 12 ay)
+        try:
+            nk = kalem(t.quarterly_cashflow, ["Operating Cash Flow", "Cash Flow From Continuing Operating Activities"])
+            if nk is not None and len(nk) >= 4 and ttm > 0:
+                kalite = float(nk.iloc[:4].sum()) / ttm
+        except Exception:  # noqa: BLE001
+            kalite = None
+        if kalite is not None and ttm > 0:
+            if kalite <= 0:
+                k_, b_ = (k_ or 0) * 0.5, (b_ or 0) * 0.5
+                d_ = ara(pddd, 0.8, 4, 8, 0) if pddd else 0  # kâr güvenilmez, F/K'yı sayma
+                uyari.append("Kâr nakde dönmüyor: faaliyetlerden nakit akışı negatif")
+            elif kalite < 0.5:
+                k_, b_ = (k_ or 0) * 0.75, (b_ or 0) * 0.75
+                uyari.append(f"Kârın sadece %{kalite*100:.0f}'i nakde döndü")
+        if marj is not None and marj > 0.5:
+            uyari.append(f"Net marj olağan dışı yüksek (%{marj*100:.0f}); kâr değerleme artışı ya da tek seferlik gelir olabilir")
         if marj is not None:
             notlar.append("net marj " + yz(marj))
         if roe is not None:
             notlar.append("özkaynak kârlılığı " + yz(roe))
         notlar.append("net nakit" if net_borc <= 0 else (f"net borç/FAVÖK {nb:.1f}".replace(".", ",") if nb else "FAVÖK negatif, borçlu"))
+    if fk and fk < 2:
+        uyari.append(f"F/K çok düşük ({fk:.1f}); kâr kalıcı olmayabilir".replace(".", ","))
+    if g_ni is not None and g_ni > 2:
+        uyari.append("Kâr bir yılda 3 katından fazla arttı; kalıcı mı kontrol et")
+    if (dt.date.today() - son.date()).days > 200:
+        uyari.append(f"Veri eski: son bilanço {donem(son)}")
     if g_ni is not None:
         notlar.insert(0, f"reel kâr değişimi {'+' if g_ni >= 0 else '−'}%{abs(g_ni)*100:.0f}")
     if ttm <= 0:
@@ -185,6 +210,8 @@ def puanla(kod, enf):
         "d": {"karlilik": k_, "buyume": b_, "borc": s_, "degerleme": d_},
         "not": (lambda s_: s_[0].upper() + s_[1:])(", ".join(notlar) + ".") if notlar else None,
         "fin": fin,
+        "uyari": uyari,
+        "kalite": round(kalite, 2) if kalite is not None else None,
         "para": para,
     }
 
@@ -200,6 +227,10 @@ def main():
         except Exception:  # noqa: BLE001
             onceki = None
     bugun = dt.date.today()
+    SURUM = 2
+    if onceki and onceki.get("surum") != SURUM:
+        onceki = {k: v for k, v in onceki.items() if k != "puanlar"}
+        zorla = True
     if onceki and not zorla:
         g = dt.date.fromisoformat(onceki.get("guncel", "2000-01-01"))
         if (bugun - g).days < 6:
@@ -227,7 +258,7 @@ def main():
                 print(kod, "hata", e)
                 time.sleep(2)
         time.sleep(0.4)
-    out = {"guncel": bugun.isoformat(), "enflasyon": round(enf * 100, 1), "enflasyonAy": enf_son, "puanlar": sonuc}
+    out = {"surum": SURUM, "guncel": bugun.isoformat(), "enflasyon": round(enf * 100, 1), "enflasyonAy": enf_son, "puanlar": sonuc}
     CIKTI.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print(f"{ok}/{len(kodlar)} hisse puanlandı")
 
