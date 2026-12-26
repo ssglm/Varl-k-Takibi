@@ -138,7 +138,8 @@ body.suruk{overflow:hidden;-webkit-user-select:none;user-select:none}
  </div></section>
 
  <section class="view band" id="v-puanlar" hidden><div class="wrap">
-  <div class="hd"><div><h2>Puan listesi</h2><div class="muted">100 üzerinden: kârlılık 30, büyüme 25, borç ve sermaye 25, değerleme 20</div></div><button class="sec" id="addScore">Hisse ekle</button></div>
+  <div class="hd"><div><h2>Puan listesi</h2><div class="muted">100 üzerinden: kârlılık 30, büyüme 25, borç ve sermaye 25, değerleme 20</div></div><div class="row"><button class="sec" id="addScore">Hisse ekle</button></div></div>
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><strong>Otomatik puanlar</strong><br><span class="muted" id="otoBilgi">Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.</span></div><button id="puanGun">Puanları güncelle</button></div></div>
   <div class="card"><div class="muted">Hisselerinin ağırlıklı ortalaması</div><div class="big" id="pfScore">–</div></div>
   <div id="scoreList"></div>
   <p class="muted">Puan geçmiş bilançoyu ölçer, fiyatın yükseleceğini söylemez. 5 puandan küçük farkları eşit say. Yatırım tavsiyesi değildir.</p>

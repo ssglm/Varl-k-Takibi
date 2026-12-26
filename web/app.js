@@ -181,7 +181,7 @@ $('#sDel').onclick=async()=>{const b=$('#sDel'),n=items(editSrc).length;if(b.tex
 
 /* ---------- Puanlar ---------- */
 function pfScore(){let w=0,s=0;items().filter(v=>v.tur==='Hisse').forEach(v=>{const p=S.puan[(v.kod||'').toUpperCase()];if(p&&p.olcek!=='altin'){w+=val(v);s+=val(v)*p.puan}});return w?s/w:null}
-function renderPuan(){
+function renderPuan(){{const o=Object.values(S.puan).find(p=>p.oto);$('#otoBilgi').textContent=o?'Son hesaplama '+o.tarih.split('-').reverse().join('.')+'. Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.':'Her hafta son bilanço ve güncel fiyatla yeniden hesaplanır.'}
   const ps=Object.values(S.puan),hs=hisseTop(),ps1=pfScore();
   $('#pfScore').textContent=ps1==null?'–':num(ps1,0)+' / 100';
   const own=k=>items().filter(v=>(v.kod||'').toUpperCase()===k).reduce((a,v)=>a+val(v),0);
@@ -189,7 +189,8 @@ function renderPuan(){
     return `<div class="card"><div class="row" style="justify-content:space-between"><div><strong style="font-size:20px">${esc(p.kod)}</strong> <span class="muted">${esc(p.ad||'')}</span><br><span class="muted">${p.donem?'Bilanço '+esc(p.donem)+' · ':''}${p.tarih?esc(p.tarih.split('-').reverse().join('.')):''}${o?' · portföyde '+(hs&&p.olcek!=='altin'?pct(o/hs*100)+' (hisseler içinde)':tl(o)):''}</span></div><div style="text-align:end"><span class="big">${p.puan}</span>${ch?`<br><span class="${ch>0?'pos':'neg'}">${ch>0?'+':''}${ch} önceki ${p.onceki}</span>`:''}</div></div>
     <div class="sbar"><i style="width:${p.puan}%;background:${p.puan>=70?'var(--em)':p.puan>=50?'#e0a800':'var(--red)'}"></i></div>
     ${d.karlilik!=null?`<div class="muted" style="margin-top:6px">${p.olcek==='altin'?`Prim ${d.karlilik}/40 · reel getiri ${d.buyume}/20 · maliyet ${d.borc}/20 · çeşitlendirme ${d.degerleme}/20`:`Kârlılık ${d.karlilik}/30 · büyüme ${d.buyume}/25 · borç ${d.borc}/25 · değerleme ${d.degerleme}/20`}</div>`:''}
-    ${p.not?`<div style="margin-top:6px">${esc(p.not)}</div>`:''}
+    ${p.not?`<div style="margin-top:6px">${p.oto?'<span class="muted">Otomatik: </span>':''}${esc(p.not)}</div>`:''}
+    ${p.yorum?`<div class="muted" style="margin-top:6px;font-size:14px">Claude'un notu${p.yorumTarih?' ('+esc(p.yorumTarih.split('-').reverse().join('.'))+')':''}: ${esc(p.yorum)}</div>`:''}
     ${(p.kaynaklar||[]).filter(u=>/^https:\/\//.test(u)).slice(0,3).map((u,i)=>`<a class="muted" href="${esc(u)}" target="_blank" rel="noopener">kaynak ${i+1}</a>`).join(' · ')}
     <div class="row" style="margin-top:6px"><button class="ghost" data-r="${esc(p.kod)}">Düzenle</button></div></div>`};
   const hl=ps.filter(p=>p.olcek!=='altin').sort((a,b)=>b.puan-a.puan),al=ps.filter(p=>p.olcek==='altin');
@@ -200,7 +201,19 @@ let editScore=null;
 function openScore(kod){editScore=kod;const p=kod?S.puan[kod]:{olcek:'hisse'};$('#dScoreT').textContent=kod?'Puanı düzenle':'Hisse ekle';
   $('#pcKod').value=p.kod||'';$('#pcKod').disabled=!!kod;$('#pcAd').value=p.ad||'';$('#pcPuan').value=p.puan??'';$('#pcDonem').value=p.donem||'';$('#pcOlcek').value=p.olcek||'hisse';$('#pcNot').value=p.not||'';
   $('#pcDel').hidden=!kod;$('#pcDel').textContent='Listeden çıkar';$('#dScore').showModal()}
-$('#addScore').onclick=()=>openScore(null);$('#pcCancel').onclick=()=>$('#dScore').close();
+$('#addScore').onclick=()=>openScore(null);
+$('#puanGun').onclick=async()=>{const b=$('#puanGun');b.disabled=true;b.textContent='Yükleniyor…';
+  try{const r=await fetch('puanlar.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const J=await r.json(),P=J.puanlar||{};let n=0,yeni=0;
+    const hedef=new Set(Object.values(S.puan).filter(p=>p.olcek!=='altin').map(p=>p.kod));
+    items().filter(v=>v.tur==='Hisse'&&v.kod&&P[v.kod.toUpperCase()]).forEach(v=>hedef.add(v.kod.toUpperCase()));
+    for(const kod of hedef){const q=P[kod];if(!q)continue;const old=S.puan[kod]||{};if(!old.kod)yeni++;
+      const o={...old,kod,olcek:'hisse',puan:q.p,donem:q.donem,detay:q.d,not:q.not,oto:true,tarih:J.guncel};
+      if(!old.oto&&old.not){o.yorum=old.not;o.yorumTarih=old.tarih||null}
+      if(old.puan!=null&&old.puan!==q.p){o.onceki=old.puan;o.oncekiDonem=old.donem??null}
+      apply('puan',kod,o);n++}
+    save();render();toast(n+' hissenin puanı güncellendi'+(yeni?' ('+yeni+' yeni)':''));
+  }catch(_){toast('Otomatik puanlar henüz hazır değil, biraz sonra tekrar dene')}
+  b.disabled=false;b.textContent='Puanları güncelle'};$('#pcCancel').onclick=()=>$('#dScore').close();
 $('#fScore').addEventListener('submit',async e=>{e.preventDefault();const kod=(editScore||$('#pcKod').value.trim().toUpperCase()),n=Math.round(parse($('#pcPuan').value));
   if(!/^[A-Z0-9.]{2,12}$/.test(kod)){toast('Geçerli bir kod gir');return}if(!(n>=0&&n<=100)){toast('Puan 0 ile 100 arasında olmalı');return}
   const old=S.puan[kod]||{};const o={...old,kod,ad:$('#pcAd').value.trim()||null,puan:n,olcek:$('#pcOlcek').value,donem:$('#pcDonem').value.trim()||null,not:$('#pcNot').value.trim()||null,tarih:today()};
