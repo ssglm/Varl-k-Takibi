@@ -70,6 +70,7 @@ tr.grp td{background:var(--bg2,rgba(0,0,0,.04));padding-top:14px;border-top:2px 
 
 <style>
 #alerts{background:var(--pk);color:var(--pki)}
+#hero[hidden],#alerts[hidden]{display:none}
 #alerts .wrap{display:grid;gap:6px}
 #alerts a{color:inherit;font-weight:700}
 .al{display:flex;gap:8px;align-items:baseline}
@@ -221,6 +222,13 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <div id="kAlan" style="display:grid;gap:12px"></div>
  <label>Not<textarea id="kNot" rows="2"></textarea></label>
  <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="kDel" style="color:var(--red)">Kartı sil</button><div class="row"><button type="button" class="sec" id="kCancel">Vazgeç</button><button>Kaydet</button></div></div>
+</form></dialog>
+
+<dialog id="dSat"><form id="fSat" method="dialog">
+ <h3 style="font-size:24px;outline:none" tabindex="-1" autofocus>Sattım</h3>
+ <div class="g2"><label>Satış tarihi<input id="satTarih" type="date" required></label><label>Satış tutarı (TL)<input id="satTutar" inputmode="decimal" required></label></div>
+ <p class="muted" style="margin:0">Kalem toplamlardan çıkar, uyarıları durur. Bilgi kartı ve gider geçmişi "Satılanlar" altında saklanır; istersen satışı geri alabilirsin.</p>
+ <div class="row" style="justify-content:flex-end"><button type="button" class="sec" id="satCancel">Vazgeç</button><button>Kaydet</button></div>
 </form></dialog>
 
 <dialog id="dGider"><form id="fGider" method="dialog">

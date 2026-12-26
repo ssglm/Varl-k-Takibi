@@ -26,7 +26,7 @@ const sym=b=>BIR[b||'TRY']||b;
 const fmtB=(x,b)=>!b||b==='TRY'?tl(x):num(x,2)+' '+sym(b);
 const ham=v=>(v.adet!=null&&v.fiyat!=null)?v.adet*v.fiyat:(+v.deger||0);
 const val=v=>ham(v)*kur(v.birim);
-const items=k=>Object.values(S.varlik).filter(v=>!k||v.kaynak===k);
+const items=k=>Object.values(S.varlik).filter(v=>!v.satis&&(!k||v.kaynak===k));
 const dahil=()=>!!(S.ayar&&S.ayar.kullanimDahil);
 const isKul=v=>!!(v.kullanim||S.kaynak[v.kaynak]?.kullanim);
 const isTamp=v=>!!(v.tampon||S.kaynak[v.kaynak]?.tampon);
@@ -82,7 +82,7 @@ function renderKaynak(){
   $('#kPie').innerHTML='';const s=S.kaynak[curK];if(!s){$('#kName').textContent='Kaynak bulunamadı';$('#itemTable').innerHTML='';return}
   const list=items(curK).sort((a,b)=>val(b)-val(a)),kt=list.reduce((a,v)=>a+val(v),0),T=total(),hk=hItems(curK).reduce((a,v)=>a+val(v),0);
   $('#kName').textContent=s.ad;$('#kSub').textContent=(s.not?s.not+' · ':'')+(hk?'Toplamın '+pct(T?hk/T*100:0)+'\'i':'Kullanım varlığı, toplama girmiyor');$('#kTotal').textContent=tl(kt);
-  if(!list.length){$('#itemTable').innerHTML=`<tbody><tr><td class="muted" style="padding:20px 0">Bu kaynakta henüz kalem yok. "Varlık ekle" ile değerini gir, ya da ekran görüntüsü yükle.</td></tr></tbody>`;return}
+  if(!list.length&&!Object.values(S.varlik).some(v=>v.satis&&v.kaynak===curK)){$('#itemTable').innerHTML=`<tbody><tr><td class="muted" style="padding:20px 0">Bu kaynakta henüz kalem yok. "Varlık ekle" ile değerini gir, ya da ekran görüntüsü yükle.</td></tr></tbody>`;return}
   const rowH=v=>{const d=val(v),kz=v.maliyet!=null?d-v.maliyet:null,kp=kz!=null&&v.maliyet>0?kz/v.maliyet*100:null,p=S.puan[(v.kod||'').toUpperCase()];
     const back=kz!=null&&kz<0?` · başabaş için %${num(-kz/d*100)}`:'',tx_=txOf(v.id).length>0;
     return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')}${v.adet!=null&&v.fiyat!=null?' · '+num(v.adet,4)+' × '+num(v.fiyat,4)+(v.birim&&v.birim!=='TRY'?' '+sym(v.birim):''):(v.birim&&v.birim!=='TRY'?' · '+fmtB(+v.deger||0,v.birim):'')}${p?' · puan '+p.puan:''}${(()=>{if(!txOf(v.id).length)return '';const h=hesap(v.id),SB=v.birim&&v.birim!=='TRY'?' '+sym(v.birim):'';return h.adet?'<br>Net maliyet <strong style="color:var(--ink)">'+(h.netOrt>0?num(h.netOrt,2)+SB:'çıkarıldı')+'</strong> · ort. alış '+num(h.ort,2)+SB:''})()}${isTamp(v)?' · tampon':''}${isKul(v)?' · kullanım':''}${(v.etiketler||[]).length?' · '+esc(v.etiketler.join(', ')):''}</span></td><td class="n">${tl(d)}</td><td class="n">${pct(kt?d/kt*100:0)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'<span class="muted">maliyet yok</span>':(kz>=0?'+':'')+tl(kz)+'<br><span class="muted">'+(()=>{if(tx_){const h=hesap(v.id);if(h.adet&&h.mal>0){const ko=(d-h.mal)/h.mal*100;return (ko>=0?'+':'')+pct(ko)+' (net '+(kp!=null?(kp>=0?'+':'')+pct(kp):'maliyet çıktı')+')'}}return kp!=null?(kp>=0?'+':'')+pct(kp):''})()+back+'</span>'}</td></tr>`};
@@ -94,8 +94,10 @@ function renderKaynak(){
   const GR={Hisse:'#14b8a6',Fon:'#7cc4ff',Altın:'#f5c542'},ekR=['#ff6b8a','#c6b3ff','#ff9a6b','#b6e36b','#a3a3a3'];
   const head=(key,ad,n,top,pay,kz,extra,renk)=>{const ac=acikG.has(curK+'|'+key);return `<tr class="grp" data-g="${esc(key)}" style="cursor:pointer"><td><span style="display:inline-block;width:1.1em">${ac?'▾':'▸'}</span>${renk?`<span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${renk};margin-inline-end:6px"></span>`:''}<strong style="font-size:17px">${ad}</strong> <span class="muted">${n} kalem${extra||''}</span></td><td class="n"><strong>${top==null?'':tl(top)}</strong></td><td class="n">${pay==null?'':pct(pay)}</td><td class="n ${kz==null?'':kz>=0?'pos':'neg'}">${kz==null?'':(kz>=0?'+':'')+tl(kz)}</td></tr>`};
   let body='',dil=[];
-  if(gs.length>1||kap.length){gs.forEach(([k,vs],i)=>{const top=vs.reduce((a,v)=>a+val(v),0),m=vs.filter(v=>v.maliyet!=null),kz=m.length?m.reduce((a,v)=>a+val(v)-v.maliyet,0):null,renk=GR[k]||ekR[i%ekR.length];dil.push({ad:TUR_AD[k]||k,v:top,renk});body+=head(k,esc(TUR_AD[k]||k),vs.length,top,kt?top/kt*100:0,kz,'',renk)+(acikG.has(curK+'|'+k)?vs.map(rowH).join(''):'')});
-    if(kap.length){const r=kap.reduce((a,v)=>{const h=hesap(v.id);return a+h.ger+h.tem},0);body+=head('__kap','Kapanmış pozisyonlar',kap.length,null,null,r,' · gerçekleşen kâr/zarar + temettü')+(acikG.has(curK+'|__kap')?kap.sort((a,b)=>String(a.ad).localeCompare(b.ad)).map(v=>{const h=hesap(v.id),z=h.ger+h.tem;return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')} · ${txOf(v.id).length} işlem</span></td><td class="n muted">kapalı</td><td class="n"></td><td class="n ${z>=0?'pos':'neg'}">${(z>=0?'+':'')+tl(z)}</td></tr>`}).join(''):'')}}
+  const satL=Object.values(S.varlik).filter(v=>v.satis&&v.kaynak===curK).sort((a,b)=>b.satis.tarih.localeCompare(a.satis.tarih));
+  if(gs.length>1||kap.length||satL.length){gs.forEach(([k,vs],i)=>{const top=vs.reduce((a,v)=>a+val(v),0),m=vs.filter(v=>v.maliyet!=null),kz=m.length?m.reduce((a,v)=>a+val(v)-v.maliyet,0):null,renk=GR[k]||ekR[i%ekR.length];dil.push({ad:TUR_AD[k]||k,v:top,renk});body+=head(k,esc(TUR_AD[k]||k),vs.length,top,kt?top/kt*100:0,kz,'',renk)+(acikG.has(curK+'|'+k)?vs.map(rowH).join(''):'')});
+    if(kap.length){const r=kap.reduce((a,v)=>{const h=hesap(v.id);return a+h.ger+h.tem},0);body+=head('__kap','Kapanmış pozisyonlar',kap.length,null,null,r,' · gerçekleşen kâr/zarar + temettü')+(acikG.has(curK+'|__kap')?kap.sort((a,b)=>String(a.ad).localeCompare(b.ad)).map(v=>{const h=hesap(v.id),z=h.ger+h.tem;return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')} · ${txOf(v.id).length} işlem</span></td><td class="n muted">kapalı</td><td class="n"></td><td class="n ${z>=0?'pos':'neg'}">${(z>=0?'+':'')+tl(z)}</td></tr>`}).join(''):'')}
+    if(satL.length){const ac=acikG.has(curK+'|__sat');body+=head('__sat','Satılanlar',satL.length,null,null,null,' · bilgi kartı ve gider geçmişi saklanıyor')+(ac?satL.map(v=>{const r=satSonuc(v);return `<tr data-id="${esc(v.id)}" style="cursor:pointer"><td><strong>${esc(v.ad)}</strong><br><span class="muted">${esc(v.tur||'')} · ${trTarih(v.satis.tarih)} tarihinde satıldı</span></td><td class="n">${tl(v.satis.tutar||0)}</td><td class="n"></td><td class="n ${r.net==null?'':r.net>=0?'pos':'neg'}">${r.net==null?'<span class="muted">alış fiyatı yok</span>':(r.net>=0?'+':'')+tl(r.net)}</td></tr>`}).join(''):'')}}
   else body=list.map(rowH).join('');
   $('#kPie').innerHTML=dil.length>1?pasta(dil,kt):'';
   $('#itemTable').innerHTML=`<thead><tr><th>Varlık</th><th class="n">Değer</th><th class="n">Pay</th><th class="n">Kâr/zarar</th></tr></thead><tbody>`+body+'</tbody>';
@@ -308,11 +310,11 @@ function renderAlerts(){
   a.kurallar.forEach(r=>{const s=ruleState(r);if(s&&s.oran>r.limit)list.push(`<div class="al"><b>!</b><span>${esc(r.ad)}: ${pct(s.oran)}, sınır %${num(r.limit)}. <a href="#kurallar">Kurallar</a></span></div>`)});
   if(a.aylikGider){const tv=items().filter(isTamp).reduce((s,v)=>s+val(v),0),ay=tv/a.aylikGider;if(ay<a.tamponHedefAy)list.push(`<div class="al"><b>!</b><span>Tampon ${num(ay)} ay, hedef ${a.tamponHedefAy} ay.</span></div>`)}
   uyarilar().forEach(u=>list.push(`<div class="al"><b>!</b><span>${u}</span></div>`));
-  $('#alerts').hidden=!list.length;$('#alertList').innerHTML=list.join('');
+  const oz=!route||route==='ozet';$('#alerts').hidden=!list.length||!oz;$('#alertList').innerHTML=list.join('');
 }
 
 /* ---------- Router ---------- */
-function render(){renderHero();renderAlerts();
+function render(){renderHero();$('#hero').hidden=!(!route||route==='ozet');renderAlerts();
   document.querySelectorAll('.view').forEach(v=>v.hidden=true);
   const r=route.startsWith('k-')?'kaynak':route.startsWith('i-')?'islem':route;($('#v-'+r)||$('#v-ozet')).hidden=false;
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+(r==='kaynak'||r==='islem'?'ozet':r))&&a.setAttribute('aria-current','page'));
@@ -472,9 +474,10 @@ async function veriYukle(){try{const [a,b]=await Promise.all(['enflasyon.json','
 })();
 
 /* ---------- Bilgi kartı ve giderler ---------- */
-const KART={arac:{ad:'Araç',alan:[['plaka','Plaka'],['marka','Marka / model'],['yil','Model yılı','n'],['km','Güncel km','n'],['yakit','Yakıt / vites'],['sasi','Şasi no'],['muayene','Muayene bitiş','d'],['sigorta','Trafik sigortası bitiş','d'],['kasko','Kasko bitiş','d'],['alis','Alış tarihi','d']]},
-  ev:{ad:'Ev / daire',alan:[['adres','Adres / konum'],['m2','Brüt m²','n'],['oda','Oda sayısı'],['yil','Yapım yılı','n'],['adaParsel','Ada / parsel'],['dask','DASK bitiş','d'],['konut','Konut sigortası bitiş','d'],['aidat','Aylık aidat (TL)','n'],['alis','Alış tarihi','d']]},
-  arsa:{ad:'Arsa / tarla',alan:[['konum','İl / ilçe / mevki'],['adaParsel','Ada / parsel'],['m2','m²','n'],['imar','İmar durumu'],['hisse','Hisse oranı'],['alis','Alış tarihi','d']]}};
+const KART={arac:{ad:'Araç',alan:[['plaka','Plaka'],['marka','Marka / model'],['yil','Model yılı','n'],['km','Güncel km','n'],['yakit','Yakıt / vites'],['sasi','Şasi no'],['muayene','Muayene bitiş','d'],['sigorta','Trafik sigortası bitiş','d'],['kasko','Kasko bitiş','d'],['alis','Alış tarihi','d'],['alisTutar','Alış fiyatı (TL)','n']]},
+  ev:{ad:'Ev / daire',alan:[['adres','Adres / konum'],['m2','Brüt m²','n'],['oda','Oda sayısı'],['yil','Yapım yılı','n'],['adaParsel','Ada / parsel'],['dask','DASK bitiş','d'],['konut','Konut sigortası bitiş','d'],['aidat','Aylık aidat (TL)','n'],['alis','Alış tarihi','d'],['alisTutar','Alış fiyatı (TL)','n']]},
+  arsa:{ad:'Arsa / tarla',alan:[['konum','İl / ilçe / mevki'],['adaParsel','Ada / parsel'],['m2','m²','n'],['imar','İmar durumu'],['hisse','Hisse oranı'],['alis','Alış tarihi','d'],['alisTutar','Alış fiyatı (TL)','n']]}};
+function satSonuc(v){const alis=v.kart?.alisTutar??(v.maliyet>0?v.maliyet:null),gid=giderOf(v.id).reduce((s_,g)=>s_+(+g.tutar||0),0),sat=v.satis?.tutar||0;return {alis,gid,sat,fark:alis!=null?sat-alis:null,net:alis!=null?sat-alis-gid:null}}
 const GTUR={bakim:'Bakım',onarim:'Onarım',lastik:'Lastik',muayene:'Muayene',sigorta:'Sigorta / kasko / DASK',vergi:'Vergi (MTV, emlak)',harc:'Harç / tapu',aidat:'Aidat',diger:'Diğer'};
 $('#gTur').innerHTML=Object.entries(GTUR).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 const kartli=v=>!!(v&&(v.kart||v.tur==='Araç'||v.tur==='Gayrimenkul'||isKul(v)));
@@ -490,7 +493,7 @@ function odendiMi(id,alan,bitis){return giderOf(id).some(g=>(g.alan===alan||(!g.
 function sonGunler(){const y=+today().slice(0,4),L=[];for(const yy of [y-1,y,y+1]){L.push({tip:'arac',ad:'MTV 1. taksit',t:yy+'-01-31'},{tip:'arac',ad:'MTV 2. taksit',t:yy+'-07-31'},{tip:'tasinmaz',ad:'Emlak vergisi 1. taksit',t:yy+'-05-31'},{tip:'tasinmaz',ad:'Emlak vergisi 2. taksit',t:yy+'-11-30'})}return L}
 function uyarilar(){const out=[];
   const yaz=(L,ne,t,g,ode)=>out.push(`${L}: ${ne} ${g<0?trTarih(t)+' tarihinde geçti':g===0?'bugün':g===1?'yarın ('+trTarih(t)+')':g+' gün sonra ('+trTarih(t)+')'}. ${ode}`);
-  for(const v of Object.values(S.varlik)){const k=v.kart;if(!k)continue;const L=`<a href="#i-${esc(v.id)}">${esc(v.ad)}</a>`,tip=k.tip;
+  for(const v of Object.values(S.varlik)){const k=v.kart;if(!k||v.satis)continue;const L=`<a href="#i-${esc(v.id)}">${esc(v.ad)}</a>`,tip=k.tip;
     const odeL=(tur,alan)=>`<a href="#i-${esc(v.id)}" data-ode="${esc(v.id)}|${tur}|${alan||''}">Ödedim</a>`;
     for(const [a,l,t] of (KART[tip]?.alan||[]))if(t==='d'&&a!=='alis'&&k[a]){const g=gunFark(k[a]);if(g<=ONCE&&!odendiMi(v.id,a,k[a]))yaz(L,l.replace(' bitiş','').toLowerCase()+' bitişi',k[a],g,odeL(ALAN_TUR[a]||'diger',a))}
     const b=sonBakim(v.id);
@@ -508,7 +511,13 @@ function renderKart(){const v=S.varlik[curI],kb=$('#kartBox'),gb=$('#giderBox');
   if(!k)kb.innerHTML=`<div class="card"><h3 style="font-size:20px">Bilgi kartı</h3><p class="muted">Plaka, km, muayene ve sigorta tarihleri, ada/parsel gibi bilgileri burada tutabilirsin. Yaklaşan tarihler ana sayfada uyarı olarak çıkar.</p><button type="button" id="kAc">Bilgi kartı ekle</button></div>`;
   else{const al=KART[k.tip].alan.filter(([a])=>k[a]!=null&&k[a]!=='');
     kb.innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:20px">${KART[k.tip].ad} bilgileri</h3><button type="button" class="ghost" id="kAc" style="color:var(--emk);font-weight:700">Düzenle</button></div>
-    <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:8px">${al.map(([a,l,t])=>{let x=t==='d'?trTarih(k[a]):t==='n'?(a==='yil'?String(k[a]):num(k[a],0)):esc(k[a]);if(t==='d'&&a!=='alis'){const g=gunFark(k[a]);if(g<=30)x+=` <span class="${g<0?'neg':''}" style="font-weight:700">${g<0?'(bitti)':'('+g+' gün)'}</span>`}return `<span class="muted">${l}</span><span>${x}</span>`}).join('')}</div>${k.not?`<p class="muted" style="margin:8px 0 0">${esc(k.not)}</p>`:''}</div>`}
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:8px">${al.map(([a,l,t])=>{let x=t==='d'?trTarih(k[a]):t==='n'?(a==='yil'?String(k[a]):num(k[a],0)):esc(k[a]);if(t==='d'&&a!=='alis'&&!v.satis){const g=gunFark(k[a]);if(g<=30)x+=` <span class="${g<0?'neg':''}" style="font-weight:700">${g<0?'(bitti)':'('+g+' gün)'}</span>`}return `<span class="muted">${l}</span><span>${x}</span>`}).join('')}</div>${k.not?`<p class="muted" style="margin:8px 0 0">${esc(k.not)}</p>`:''}</div>`}
+  if(v.satis){const r=satSonuc(v);kb.insertAdjacentHTML('afterbegin',`<div class="card" style="margin-bottom:12px;border:2px solid var(--line)"><h3 style="font-size:20px">${trTarih(v.satis.tarih)} tarihinde ${tl(r.sat)}'ye satıldı</h3>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin-top:8px">${r.alis!=null?`<span class="muted">Alış fiyatı</span><span>${tl(r.alis)}</span><span class="muted">Alış-satış farkı</span><span class="${r.fark>=0?'pos':'neg'}">${(r.fark>=0?'+':'')+tl(r.fark)}</span>`:''}<span class="muted">Elindeyken yapılan giderler</span><span>${tl(r.gid)}</span>${r.net!=null?`<strong>Net sonuç</strong><strong class="${r.net>=0?'pos':'neg'}">${(r.net>=0?'+':'')+tl(r.net)}</strong>`:''}</div>
+    ${r.alis==null?'<p class="muted" style="margin:8px 0 0">Kâr/zarar için bilgi kartına alış fiyatını gir.</p>':''}<button type="button" class="ghost" id="satGeri" style="color:var(--emk);font-weight:700;padding-inline:0">Satışı geri al</button></div>`);
+    $('#satGeri').onclick=()=>{const x={...S.varlik[curI]};delete x.satis;put('varlik/'+curI,x);toast('Satış geri alındı')}}
+  else if(k)kb.querySelector('.card').insertAdjacentHTML('beforeend','<button type="button" class="sec" id="satBtn" style="margin-top:12px">Sattım</button>');
+  $('#satBtn')&&($('#satBtn').onclick=()=>{$('#satTarih').value=today();$('#satTutar').value='';$('#dSat').showModal()});
   $('#kAc').onclick=()=>openKart();
   const gl=giderOf(curI),top=gl.reduce((s_,g)=>s_+(+g.tutar||0),0),yil=today().slice(0,4),buYil=gl.filter(g=>g.tarih.startsWith(yil)).reduce((s_,g)=>s_+(+g.tutar||0),0),b=sonBakim(curI);
   gb.innerHTML=`<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="font-size:20px">Giderler</h3><button type="button" class="ghost" id="gEkle" style="color:var(--emk);font-weight:700">Gider ekle</button></div>
@@ -526,6 +535,8 @@ $('#fKart').addEventListener('submit',e=>{e.preventDefault();const tip=$('#kTip'
   KART[tip].alan.forEach(([a,l,t])=>{const x=$('#kAlan').querySelector(`[data-k="${a}"]`).value.trim();if(x)k[a]=t==='n'?parse(x):x});const n=$('#kNot').value.trim();if(n)k.not=n;
   put('varlik/'+curI,{...S.varlik[curI],kart:k});$('#dKart').close();toast('Bilgi kartı kaydedildi')});
 $('#kDel').onclick=()=>{const b=$('#kDel');if(b.textContent==='Kartı sil'){b.textContent='Emin misin?';return}const v={...S.varlik[curI]};delete v.kart;put('varlik/'+curI,v);$('#dKart').close()};
+$('#satCancel').onclick=()=>$('#dSat').close();
+$('#fSat').addEventListener('submit',e=>{e.preventDefault();const t=parse($('#satTutar').value);if(t==null){toast('Satış tutarını gir');return}const v=S.varlik[curI];put('varlik/'+curI,{...v,satis:{tarih:$('#satTarih').value,tutar:t,eskiDeger:val(v)}});$('#dSat').close();toast(v.ad+' Satılanlar\'a taşındı')});
 let editG=null;
 function gAlanlar(){const v=S.varlik[curI],arac=kartTip(v)==='arac',t=$('#gTur').value,k=v.kart||{};
   const sec=t==='muayene'?[['muayene','Muayene']]:t==='sigorta'?(kartTip(v)==='arac'?[['sigorta','Trafik sigortası'],['kasko','Kasko']]:kartTip(v)==='ev'?[['dask','DASK'],['konut','Konut sigortası']]:[]):[];
