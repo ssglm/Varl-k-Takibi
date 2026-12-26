@@ -120,9 +120,14 @@ body.suruk{overflow:hidden;-webkit-user-select:none;user-select:none}
  <section class="view band" id="v-islem" hidden><div class="wrap">
   <a href="#ozet" id="iBack" style="color:var(--emk);font-weight:700;text-decoration:none">‹ Kaynak</a>
   <div class="hd" style="margin-top:8px"><div><h2 id="iName"></h2><div class="muted" id="iSub"></div></div><button id="addTx">İşlem ekle</button></div>
+  <div id="kartBox"></div>
+  <div id="giderBox"></div>
+  <div id="txWrap">
   <div class="card" id="txSum"></div>
   <div id="txList" style="margin-top:8px"></div>
   <div class="card" id="txPerf"></div>
+  </div>
+  <p id="txAltLink" hidden style="margin-top:14px"><a href="#" id="txAlt" style="color:var(--emk);font-weight:700">Alım-satım işlemi ekle</a></p>
  </div></section>
 
  <section class="view band" id="v-performans" hidden><div class="wrap">
@@ -208,6 +213,25 @@ dialog input,dialog select,dialog textarea{min-height:44px;border-radius:10px;bo
  <label id="tKomL">Komisyon (TL)<input id="tKom" inputmode="decimal" placeholder="İsteğe bağlı"></label>
  <label>Not<input id="tNot"></label>
  <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="tDel" style="color:var(--red)">Sil</button><div class="row"><button type="button" class="sec" id="tCancel">Vazgeç</button><button>Kaydet</button></div></div>
+</form></dialog>
+
+<dialog id="dKart"><form id="fKart" method="dialog">
+ <h3 style="font-size:24px;outline:none" tabindex="-1" autofocus>Bilgi kartı</h3>
+ <label>Kart türü<select id="kTip"><option value="arac">Araç</option><option value="ev">Ev / daire</option><option value="arsa">Arsa / tarla</option></select></label>
+ <div id="kAlan" style="display:grid;gap:12px"></div>
+ <label>Not<textarea id="kNot" rows="2"></textarea></label>
+ <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="kDel" style="color:var(--red)">Kartı sil</button><div class="row"><button type="button" class="sec" id="kCancel">Vazgeç</button><button>Kaydet</button></div></div>
+</form></dialog>
+
+<dialog id="dGider"><form id="fGider" method="dialog">
+ <h3 style="font-size:24px;outline:none" id="gT" tabindex="-1" autofocus>Gider</h3>
+ <div class="g2"><label>Tarih<input id="gTarih" type="date" required></label><label>Tür<select id="gTur"></select></label></div>
+ <div class="g2"><label>Tutar (TL)<input id="gTutar" inputmode="decimal" required></label><label class="sadeceArac">Km<input id="gKm" inputmode="numeric" placeholder="O günkü km"></label></div>
+ <label>Servis / yer<input id="gServis" placeholder="Yetkili servis, usta, vergi dairesi…"></label>
+ <label class="bakimAlan">Kullanılan parçalar / yapılanlar<textarea id="gParca" rows="3" placeholder="Motor yağı 5W-30 4 lt, yağ filtresi, hava filtresi…"></textarea></label>
+ <div class="g2 bakimAlan"><label class="sadeceArac">Sonraki bakım km<input id="gSKm" inputmode="numeric"></label><label>Sonraki bakım tarihi<input id="gSTarih" type="date"></label></div>
+ <label>Not<input id="gNot"></label>
+ <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="gDel" style="color:var(--red)">Sil</button><div class="row"><button type="button" class="sec" id="gCancel">Vazgeç</button><button>Kaydet</button></div></div>
 </form></dialog>
 
 <dialog id="dSrc"><form id="fSrc" method="dialog">
